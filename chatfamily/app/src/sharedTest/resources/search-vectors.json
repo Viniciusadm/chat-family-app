@@ -1,0 +1,169 @@
+{
+  "normalize": [
+    {
+      "input": "Reunião amanhã às 10h",
+      "output": "reuniao amanha as 10h"
+    },
+    {
+      "input": "ação e reação",
+      "output": "acao e reacao"
+    },
+    {
+      "input": "pao de queijo",
+      "output": "pao de queijo"
+    },
+    {
+      "input": "Pão na padaria",
+      "output": "pao na padaria"
+    },
+    {
+      "input": "nada",
+      "output": "nada"
+    }
+  ],
+  "messages": [
+    {
+      "id": "0",
+      "chatId": "c",
+      "senderId": "s",
+      "content": "Reunião amanhã às 10h",
+      "createdAtMs": 0
+    },
+    {
+      "id": "1",
+      "chatId": "c",
+      "senderId": "s",
+      "content": "ação e reação",
+      "createdAtMs": 1
+    },
+    {
+      "id": "2",
+      "chatId": "c",
+      "senderId": "s",
+      "content": "pao de queijo",
+      "createdAtMs": 2
+    },
+    {
+      "id": "3",
+      "chatId": "c",
+      "senderId": "s",
+      "content": "Pão na padaria",
+      "createdAtMs": 3
+    },
+    {
+      "id": "4",
+      "chatId": "c",
+      "senderId": "s",
+      "content": "nada",
+      "createdAtMs": 4
+    }
+  ],
+  "search": [
+    {
+      "query": "reuniao",
+      "results": [
+        {
+          "id": "0",
+          "score": 150,
+          "snippet": {
+            "text": "Reunião amanhã às 10h",
+            "ranges": [
+              {
+                "start": 0,
+                "end": 7
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "query": "pão",
+      "results": [
+        {
+          "id": "3",
+          "score": 150,
+          "snippet": {
+            "text": "Pão na padaria",
+            "ranges": [
+              {
+                "start": 0,
+                "end": 3
+              }
+            ]
+          }
+        },
+        {
+          "id": "2",
+          "score": 150,
+          "snippet": {
+            "text": "pao de queijo",
+            "ranges": [
+              {
+                "start": 0,
+                "end": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "query": "acao reacao",
+      "results": [
+        {
+          "id": "1",
+          "score": 300,
+          "snippet": {
+            "text": "ação e reação",
+            "ranges": [
+              {
+                "start": 0,
+                "end": 4
+              },
+              {
+                "start": 7,
+                "end": 13
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "query": "padarai",
+      "results": []
+    },
+    {
+      "query": "na",
+      "results": [
+        {
+          "id": "3",
+          "score": 150,
+          "snippet": {
+            "text": "Pão na padaria",
+            "ranges": [
+              {
+                "start": 4,
+                "end": 6
+              }
+            ]
+          }
+        },
+        {
+          "id": "4",
+          "score": 100,
+          "snippet": {
+            "text": "nada",
+            "ranges": [
+              {
+                "start": 0,
+                "end": 2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
