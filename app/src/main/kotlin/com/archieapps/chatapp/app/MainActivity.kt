@@ -74,15 +74,19 @@ class MainActivity : ComponentActivity() {
         MessageNotifications.targetOf(intent)?.let { opening = it }
     }
 
-    private fun styleWindow(dark: Boolean, lightStatusIcons: Boolean) {
+    private fun styleWindow(dark: Boolean, lightBarIcons: Boolean) {
         window.setBackgroundDrawable((if (dark) darkColors else lightColors).background.toArgb().toDrawable())
         enableEdgeToEdge(
-            statusBarStyle = if (lightStatusIcons) {
+            statusBarStyle = if (lightBarIcons) {
                 SystemBarStyle.dark(Color.TRANSPARENT)
             } else {
                 SystemBarStyle.light(Color.TRANSPARENT, navigationScrim)
             },
-            navigationBarStyle = SystemBarStyle.auto(navigationScrim, navigationScrim) { true },
+            navigationBarStyle = if (lightBarIcons) {
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(Color.TRANSPARENT, navigationScrim)
+            },
         )
     }
 }

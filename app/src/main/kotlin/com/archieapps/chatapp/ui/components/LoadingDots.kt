@@ -18,7 +18,7 @@ private const val PULSE_MILLIS = 350
 
 @Composable
 fun LoadingDots(modifier: Modifier = Modifier) {
-    val color = Theme.colors.primary
+    val tones = Theme.colors.members
     val transition = rememberInfiniteTransition()
     val dots = List(3) { index ->
         val start = index * 150
@@ -36,7 +36,7 @@ fun LoadingDots(modifier: Modifier = Modifier) {
     }
     Canvas(modifier.size(32.dp, 8.dp)) {
         dots.forEachIndexed { index, alpha ->
-            drawCircle(color, 4.dp.toPx(), Offset((4 + 12 * index).dp.toPx(), center.y), alpha.value)
+            drawCircle(tones[index].text, 4.dp.toPx(), Offset((4 + 12 * index).dp.toPx(), center.y), alpha.value)
         }
     }
 }

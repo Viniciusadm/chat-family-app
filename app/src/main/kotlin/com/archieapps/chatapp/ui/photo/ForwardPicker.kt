@@ -39,15 +39,14 @@ import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.Pressable
 import com.archieapps.chatapp.ui.components.Spinner
-import com.archieapps.chatapp.ui.components.bottomHairline
 import com.archieapps.chatapp.ui.home.ChatRowState
 import com.archieapps.chatapp.ui.theme.CompactFontScale
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
 
-private val titleStyle = textStyle(16, FontWeight.SemiBold)
-private val nameStyle = textStyle(16)
-private val emptyStyle = textStyle(14, align = TextAlign.Center)
+private val titleStyle = textStyle(20, FontWeight.Bold)
+private val nameStyle = textStyle(17, FontWeight.SemiBold)
+private val emptyStyle = textStyle(16, align = TextAlign.Center)
 
 @Composable
 fun ForwardPicker(chats: List<ChatRowState>?, onSelect: (chatId: String) -> Unit, onClose: () -> Unit) {
@@ -55,7 +54,7 @@ fun ForwardPicker(chats: List<ChatRowState>?, onSelect: (chatId: String) -> Unit
     BackHandler(onBack = onClose)
     Column(Modifier.fillMaxSize().background(colors.background).pointerInput(Unit) {}) {
         Row(
-            modifier = Modifier.fillMaxWidth().bottomHairline(colors.headerBorder).statusBarsPadding().padding(8.dp),
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Pressable(onClose, Modifier.size(44.dp), label = "Cancelar encaminhamento", pressedAlpha = 0.7f) {
@@ -89,11 +88,11 @@ private fun ForwardRow(chat: ChatRowState, onClick: () -> Unit) {
             .background(if (pressed) colors.muted else Color.Transparent)
             .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "Encaminhar para ${chat.name}" }
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(chat.avatarName, chat.photoUrl, 44.dp, chat.icon)
+        Avatar(chat.avatarName, chat.photoUrl, 52.dp, chat.icon)
         Label(chat.name, nameStyle, colors.foreground, Modifier.weight(1f), maxLines = 1)
     }
 }

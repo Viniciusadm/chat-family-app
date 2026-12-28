@@ -49,8 +49,8 @@ android {
         applicationId = "com.archieapps.chatapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.0.1"
+        versionCode = 4
+        versionName = "2.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         for ((name, value) in firebaseValues()) resValue("string", name, value)
         buildConfigField("String", "API_BASE_URL", quoted(local("API_BASE_URL") ?: "https://example.invalid"))

@@ -3,24 +3,26 @@ package com.archieapps.chatapp.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
@@ -29,14 +31,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.archieapps.chatapp.ui.theme.CompactFontScale
+import com.archieapps.chatapp.ui.theme.ControlShape
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.inWholePixels
 import com.archieapps.chatapp.ui.theme.textStyle
 
 private val fieldStyle = textStyle(16)
-private val fieldShape = RoundedCornerShape(12.dp)
+private val buttonStyle = textStyle(16, FontWeight.Bold, align = TextAlign.Center)
+private val textButtonStyle = textStyle(15, FontWeight.Bold, align = TextAlign.Center)
 
 enum class FieldKind { NAME, EMAIL, CODE, PASSWORD, NEW_PASSWORD }
 
@@ -64,27 +69,25 @@ fun Field(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     autofill: Boolean = true,
-    horizontalPadding: Dp = 16.dp,
-    verticalPadding: Dp = 12.dp,
-    minHeight: Dp = 0.dp,
-    background: Color = Theme.colors.background,
     onSubmit: (() -> Unit)? = null,
 ) {
     val colors = Theme.colors
     val sized = fieldStyle.inWholePixels()
     val style = remember(sized, colors) { sized.copy(color = colors.foreground) }
     val cursor = remember(colors) { SolidColor(colors.primary) }
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
     val described = modifier.fillMaxWidth().semantics {
         contentDescription = placeholder
         if (autofill) kind.autofill()?.let { contentType = it }
     }
-    val decorate: @Composable (@Composable () -> Unit) -> Unit = { input ->
+    val decorate = TextFieldDecorator { input ->
         Box(
             modifier = Modifier
-                .heightIn(min = minHeight)
-                .background(background, fieldShape)
-                .border(1.dp, colors.inputBorder, fieldShape)
-                .padding(horizontal = horizontalPadding + 1.dp, vertical = verticalPadding + 1.dp),
+                .heightIn(min = 56.dp)
+                .background(colors.field, ControlShape)
+                .border(if (focused) 2.dp else 1.dp, if (focused) colors.primary else colors.controlBorder, ControlShape)
+                .padding(horizontal = 18.dp, vertical = 14.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             if (state.text.isEmpty()) Label(placeholder, fieldStyle, colors.inputPlaceholder, maxLines = 1)
@@ -99,6 +102,7 @@ fun Field(
             textStyle = style,
             keyboardOptions = kind.keyboard(),
             onKeyboardAction = { close -> onSubmit?.invoke() ?: close() },
+            interactionSource = interactions,
             cursorBrush = cursor,
             decorator = decorate,
         )
@@ -111,13 +115,14 @@ fun Field(
             keyboardOptions = kind.keyboard(),
             onKeyboardAction = { close -> onSubmit?.invoke() ?: close() },
             lineLimits = TextFieldLineLimits.SingleLine,
+            interactionSource = interactions,
             cursorBrush = cursor,
             decorator = decorate,
         )
     }
 }
 
-enum class ButtonKind { PRIMARY, OUTLINE, DANGER }
+enum class ButtonKind { PRIMARY, TONAL, DANGER, DANGER_FILLED }
 
 @Composable
 fun ActionButton(
@@ -125,37 +130,53 @@ fun ActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.PRIMARY,
-    weight: FontWeight = FontWeight.Bold,
     enabled: Boolean = true,
     busy: Boolean = false,
     label: String? = null,
     @DrawableRes icon: Int? = null,
 ) {
     val colors = Theme.colors
-    val content = when (kind) {
-        ButtonKind.PRIMARY -> colors.primaryForeground
-        ButtonKind.OUTLINE -> colors.foreground
-        ButtonKind.DANGER -> colors.destructive
+    val active = enabled || busy
+    val surface = when {
+        !active && kind == ButtonKind.PRIMARY -> colors.primaryTintStrong
+        !active -> colors.muted
+        kind == ButtonKind.PRIMARY -> colors.action
+        kind == ButtonKind.DANGER_FILLED -> colors.danger
+        else -> colors.muted
     }
-    val surface = if (kind == ButtonKind.PRIMARY) {
-        Modifier.background(colors.primary, fieldShape)
-    } else {
-        Modifier.border(1.dp, colors.border, fieldShape)
+    val content = when {
+        !active && kind == ButtonKind.PRIMARY -> colors.primary
+        !active -> colors.mutedForeground
+        kind == ButtonKind.PRIMARY -> colors.actionForeground
+        kind == ButtonKind.DANGER_FILLED -> colors.dangerForeground
+        kind == ButtonKind.DANGER -> colors.destructive
+        else -> colors.foreground
     }
     Pressable(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        decoration = surface.heightIn(min = 48.dp),
+        decoration = Modifier.background(surface, ControlShape).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         enabled = enabled && !busy,
         label = label,
+        pressedAlpha = 0.85f,
+        disabledAlpha = 1f,
+        pressedScale = 0.98f,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (busy) Spinner(content) else if (icon != null) Icon(icon, 18.dp, content)
-            if (!busy || icon != null) ButtonLabel(text, weight, content)
+            if (busy) Spinner(content) else if (icon != null) Icon(icon, 20.dp, content)
+            if (!busy || icon != null) CompactFontScale { Label(text, buttonStyle, content, maxLines = 2) }
         }
     }
 }
 
 @Composable
-private fun ButtonLabel(text: String, weight: FontWeight, color: Color) =
-    Label(text, remember(weight) { textStyle(16, weight) }, color)
+fun TextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Pressable(
+        onClick = onClick,
+        modifier = modifier,
+        decoration = Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp),
+        enabled = enabled,
+    ) {
+        Label(text, textButtonStyle, Theme.colors.primary)
+    }
+}

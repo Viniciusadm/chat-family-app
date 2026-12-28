@@ -210,8 +210,8 @@ class ConversationRowsTest {
     @Test
     fun menuStaysOnTheScreen() {
         fun position(bubble: Rect) = menuPosition(bubble, 400f, 20f, hasActions = true, Density(1f))
-        assertEquals(IntOffset(60, 252), position(Rect(100f, 400f, 300f, 450f)))
+        assertEquals(IntOffset(44, 244), position(Rect(100f, 400f, 300f, 450f)))
         assertEquals(IntOffset(8, 208), position(Rect(0f, 100f, 40f, 200f)))
-        assertEquals(IntOffset(112, 252), position(Rect(380f, 400f, 400f, 450f)))
+        assertEquals(IntOffset(80, 244), position(Rect(380f, 400f, 400f, 450f)))
     }
 }

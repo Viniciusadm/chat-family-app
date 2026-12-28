@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,13 +112,13 @@ private fun Preview(draft: PhotoDraft, onCrop: () -> Unit, onSend: () -> Unit, o
             Label("Enviar imagem?", hintStyle, Color.White, Modifier.weight(1f))
             Pressable(
                 onClick = onSend,
-                decoration = Modifier.size(52.dp).background(colors.primary, CircleShape),
+                decoration = Modifier.size(56.dp).background(colors.action, CircleShape),
                 enabled = ready,
                 label = "Enviar imagem",
                 pressedAlpha = 0.85f,
                 pressedScale = 0.97f,
             ) {
-                if (draft.sending) Spinner(colors.primaryForeground) else Icon(R.drawable.ic_send, 22.dp, colors.primaryForeground)
+                if (draft.sending) Spinner(colors.actionForeground) else Icon(R.drawable.ic_send, 22.dp, colors.actionForeground)
             }
         }
     }

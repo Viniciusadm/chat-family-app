@@ -2,21 +2,21 @@ package com.archieapps.chatapp.ui.management
 
 import android.content.ClipData
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -27,9 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,37 +35,36 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.archieapps.chatapp.R
 import com.archieapps.chatapp.data.PendingDevice
 import com.archieapps.chatapp.data.UserRole
+import com.archieapps.chatapp.ui.components.ActionButton
 import com.archieapps.chatapp.ui.components.AppHeader
 import com.archieapps.chatapp.ui.components.Avatar
+import com.archieapps.chatapp.ui.components.ButtonKind
+import com.archieapps.chatapp.ui.components.CardGroup
 import com.archieapps.chatapp.ui.components.Field
 import com.archieapps.chatapp.ui.components.FieldKind
+import com.archieapps.chatapp.ui.components.GroupRow
 import com.archieapps.chatapp.ui.components.HeaderAction
 import com.archieapps.chatapp.ui.components.HeaderIcon
 import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.LoadingDots
 import com.archieapps.chatapp.ui.components.Pressable
+import com.archieapps.chatapp.ui.components.RowIcon
 import com.archieapps.chatapp.ui.components.Screen
-import com.archieapps.chatapp.ui.components.Spinner
+import com.archieapps.chatapp.ui.components.SectionTitle
+import com.archieapps.chatapp.ui.components.Segments
 import com.archieapps.chatapp.ui.components.behindOverlay
 import com.archieapps.chatapp.ui.mute.MuteChildSheet
 import com.archieapps.chatapp.ui.mute.MuteControl
-import com.archieapps.chatapp.ui.theme.CompactFontScale
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
 import kotlinx.coroutines.launch
 
-private val cardShape = RoundedCornerShape(12.dp)
-private val badgeShape = RoundedCornerShape(8.dp)
-private val sectionStyle = textStyle(12, FontWeight.SemiBold, letterSpacing = 0.5.sp)
-private val titleStyle = textStyle(16, FontWeight.SemiBold)
-private val metaStyle = textStyle(12)
-private val strongMetaStyle = textStyle(12, FontWeight.SemiBold)
-private val codeStyle = textStyle(12, letterSpacing = 1.sp).copy(fontFamily = FontFamily.Monospace)
-private val emptyStyle = textStyle(14)
-private val chipStyle = textStyle(15)
-private val chosenChipStyle = textStyle(15, FontWeight.SemiBold)
-private val errorStyle = textStyle(14)
+private val nameStyle = textStyle(16, FontWeight.SemiBold, lineHeight = 22)
+private val metaStyle = textStyle(14, lineHeight = 19)
+private val mutedStyle = textStyle(14, FontWeight.SemiBold, lineHeight = 19)
+private val codeStyle = textStyle(14, FontWeight.Medium, letterSpacing = 1.sp).copy(fontFamily = FontFamily.Monospace)
+private val errorStyle = textStyle(15, FontWeight.SemiBold)
 
 @Composable
 fun ManagementScreen(viewModel: ManagementViewModel, mute: MuteControl, onEncryption: () -> Unit, onBack: () -> Unit) {
@@ -104,7 +100,6 @@ private fun Loading() = Column(
     Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     Alignment.CenterHorizontally,
 ) {
-    Spinner(Theme.colors.primary, large = true)
     LoadingDots()
 }
 
@@ -115,99 +110,85 @@ private fun Sections(viewModel: ManagementViewModel, state: ManagementState, onE
     val groups = viewModel.groups
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
-        item { SectionTitle(R.drawable.ic_people_outline, "Participantes") }
-        items(state.members, key = { "m${it.id}" }) { member ->
-            MemberItem(member, online, viewModel::codeCopied, { onMute(member) }) { viewModel.askChildRemoval(member) }
+        if (state.devices.isNotEmpty()) {
+            item(key = "devices") {
+                Section("Esperando sua aprovação") {
+                    for (card in state.devices) key(card.device.id) { DeviceItem(card, online, !answering, viewModel::approve, viewModel::refuse) }
+                }
+            }
         }
-        if (online) item { AddButton("Adicionar participante", R.drawable.ic_person_add_outline, viewModel::openMemberForm) }
-        item { SectionTitle(R.drawable.ic_phone_portrait_outline, "Dispositivos pendentes") }
-        if (state.devices.isEmpty()) item { NoDevices() }
-        items(state.devices, key = { "d${it.device.id}" }) { DeviceItem(it, online, !answering, viewModel::approve, viewModel::refuse) }
-        item { SectionTitle(R.drawable.ic_chatbubbles_outline, "Conversas") }
-        items(state.chats, key = { "c${it.chatId}" }) { chat -> ChatItem(chat, online, groups::open) { groups.askRemoval(chat.chatId) } }
-        if (online) item { AddButton("Criar conversa", R.drawable.ic_add_circle_outline) { groups.open(null) } }
-        item { SectionTitle(R.drawable.ic_lock_closed_outline, "Segurança") }
-        item { SecurityItem(onEncryption) }
+        item(key = "members") {
+            Section("Família") {
+                for (member in state.members) {
+                    key(member.id) { MemberItem(member, online, viewModel::codeCopied, { onMute(member) }) { viewModel.askChildRemoval(member) } }
+                }
+                if (online) GroupRow("Adicionar participante", onClick = viewModel::openMemberForm) { AddIcon(R.drawable.ic_person_add) }
+            }
+        }
+        item(key = "chats") {
+            Section("Conversas") {
+                for (chat in state.chats) key(chat.chatId) { ChatItem(chat, online, groups::open) { groups.askRemoval(chat.chatId) } }
+                if (online) GroupRow("Criar grupo", onClick = { groups.open(null) }) { AddIcon(R.drawable.ic_add) }
+            }
+        }
+        item(key = "security") {
+            Section("Segurança") {
+                GroupRow(
+                    "Senha de criptografia",
+                    subtitle = "Protege o backup das conversas",
+                    onClick = onEncryption,
+                    trailing = { Icon(R.drawable.ic_chevron_forward, 20.dp, Theme.colors.mutedForeground) },
+                ) { RowIcon(R.drawable.ic_lock_closed_outline) }
+            }
+        }
     }
 }
 
 @Composable
-private fun SectionTitle(icon: Int, text: String) = Row(
-    Modifier.padding(top = 16.dp, bottom = 8.dp),
-    Arrangement.spacedBy(8.dp),
-    Alignment.CenterVertically,
-) {
-    Icon(icon, 16.dp, Theme.colors.primary)
-    Label(text.uppercase(), sectionStyle, Theme.colors.mutedForeground, Modifier.semantics { heading() })
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Column {
+    SectionTitle(title)
+    CardGroup(content = content)
 }
 
 @Composable
-private fun Modifier.card(): Modifier {
-    val colors = Theme.colors
-    return fillMaxWidth().background(colors.card, cardShape).border(1.dp, colors.border, cardShape).padding(17.dp)
+fun AddIcon(icon: Int) = Box(Modifier.size(44.dp).background(Theme.colors.action, CircleShape), Alignment.Center) {
+    Icon(icon, 22.dp, Theme.colors.actionForeground)
 }
 
 @Composable
-private fun AddButton(text: String, icon: Int, onClick: () -> Unit) =
-    OutlineButton(text, icon, onClick, Modifier.padding(top = 4.dp, bottom = 8.dp).fillMaxWidth())
-
-@Composable
-private fun CardAction(icon: Int, label: String, color: Color, size: Int = 22, enabled: Boolean = true, onClick: () -> Unit) =
-    Pressable(onClick, enabled = enabled, label = label, pressedAlpha = 1f, disabledAlpha = 0.5f) {
-        Icon(icon, size.dp, color, Modifier.padding(8.dp))
-    }
+private fun CardAction(icon: Int, label: String, color: Color, onClick: () -> Unit) =
+    Pressable(onClick, Modifier.size(40.dp), label = label) { Icon(icon, 22.dp, color) }
 
 @Composable
 private fun MemberItem(member: MemberCard, online: Boolean, onCopied: () -> Unit, onMute: () -> Unit, onDelete: () -> Unit) {
     val colors = Theme.colors
     val adult = member.role == UserRole.ADULT
-    Row(Modifier.padding(bottom = 8.dp).card(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Avatar(member.name, member.photoUrl, 40.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp, end = 8.dp, bottom = 10.dp),
+        Arrangement.spacedBy(14.dp),
+        Alignment.CenterVertically,
+    ) {
+        Avatar(member.name, member.photoUrl, 44.dp)
         Column(Modifier.weight(1f)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Label(member.name, titleStyle, colors.foreground, Modifier.weight(1f))
-                if (!adult) RoleBadge(member.role)
-            }
-            if (member.code == null) {
-                Label("Conta com e-mail", metaStyle, colors.mutedForeground, Modifier.padding(top = 4.dp))
-            } else {
-                LoginCode(member.code, member.name, adult, onCopied)
-            }
-            if (member.muted != null) {
-                Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                    Icon(R.drawable.ic_volume_mute, 14.dp, colors.destructive)
-                    Label(member.muted, strongMetaStyle, colors.destructive)
-                }
+            Label(member.name, nameStyle, colors.foreground)
+            Label(if (!adult) "Criança" else if (member.code == null) "Adulto" else "Adulto, convite pendente", metaStyle, colors.mutedForeground)
+            if (member.muted != null) Label(member.muted, mutedStyle, colors.destructive)
+            if (member.code != null) LoginCode(member.code, member.name, adult, onCopied)
+        }
+        if (!adult && online) {
+            Row {
+                CardAction(
+                    icon = if (member.muted == null) R.drawable.ic_volume_mute_outline else R.drawable.ic_volume_mute,
+                    label = "Silenciar ${member.name}",
+                    color = if (member.muted == null) colors.foreground else colors.destructive,
+                    onClick = onMute,
+                )
+                CardAction(R.drawable.ic_trash_outline, "Apagar ${member.name}", colors.destructive, onClick = onDelete)
             }
         }
-        if (adult) {
-            RoleBadge(member.role)
-        } else if (online) {
-            CardAction(
-                icon = if (member.muted == null) R.drawable.ic_volume_mute_outline else R.drawable.ic_volume_mute,
-                label = "Silenciar ${member.name}",
-                color = if (member.muted == null) colors.foreground else colors.destructive,
-                onClick = onMute,
-            )
-            CardAction(R.drawable.ic_trash_outline, "Apagar ${member.name}", colors.destructive, onClick = onDelete)
-        }
-    }
-}
-
-@Composable
-private fun RoleBadge(role: UserRole) {
-    val colors = Theme.colors
-    val adult = role == UserRole.ADULT
-    CompactFontScale {
-        Label(
-            if (adult) "Adulto" else "Criança",
-            strongMetaStyle,
-            if (adult) colors.primaryForeground else colors.foreground,
-            Modifier.background(if (adult) colors.primary else colors.muted, badgeShape).padding(horizontal = 12.dp, vertical = 4.dp),
-        )
     }
 }
 
@@ -216,28 +197,21 @@ private fun LoginCode(code: String, name: String, invite: Boolean, onCopied: () 
     val colors = Theme.colors
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Label(if (invite) "Convite: $code" else code, codeStyle, colors.mutedForeground, Modifier.weight(1f, fill = false))
-        Pressable(
-            onClick = {
-                scope.launch {
-                    clipboard.setClipEntry(ClipData.newPlainText(null, code).toClipEntry())
-                    onCopied()
-                }
-            },
-            label = if (invite) "Copiar código de convite de $name" else "Copiar código de acesso de $name",
-            pressedAlpha = 0.85f,
-        ) {
-            Icon(R.drawable.ic_copy_outline, 18.dp, colors.mutedForeground)
+    Pressable(
+        onClick = {
+            scope.launch {
+                clipboard.setClipEntry(ClipData.newPlainText(null, code).toClipEntry())
+                onCopied()
+            }
+        },
+        modifier = Modifier.padding(top = 6.dp),
+        decoration = Modifier.background(colors.muted, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+        label = if (invite) "Copiar código de convite de $name" else "Copiar código de acesso de $name",
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Label(code, codeStyle, colors.foreground, Modifier.weight(1f, fill = false))
+            Icon(R.drawable.ic_copy_outline, 16.dp, colors.primary)
         }
-    }
-}
-
-@Composable
-private fun NoDevices() {
-    val colors = Theme.colors
-    Box(Modifier.padding(bottom = 8.dp).fillMaxWidth().background(colors.muted, cardShape).padding(24.dp), Alignment.Center) {
-        Label("Nenhum dispositivo pendente", emptyStyle, colors.mutedForeground)
     }
 }
 
@@ -249,45 +223,42 @@ private fun DeviceItem(
     onApprove: (PendingDevice) -> Unit,
     onRefuse: (PendingDevice) -> Unit,
 ) {
-    val colors = Theme.colors
     val owner = card.device.ownerName
-    Row(Modifier.padding(bottom = 8.dp).card(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        CardText(owner, card.detail, Modifier.weight(1f))
+    Column {
+        GroupRow(owner, subtitle = "Aparelho ${card.detail}") { Avatar(owner, null, 44.dp) }
         if (online) {
-            CardAction(R.drawable.ic_checkmark_circle, "Aprovar dispositivo de $owner", colors.primary, 28, enabled) { onApprove(card.device) }
-            CardAction(R.drawable.ic_close_circle, "Recusar dispositivo de $owner", colors.destructive, 28, enabled) { onRefuse(card.device) }
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
+                ActionButton(
+                    "Recusar",
+                    { onRefuse(card.device) },
+                    Modifier.weight(1f),
+                    kind = ButtonKind.DANGER,
+                    enabled = enabled,
+                    label = "Recusar dispositivo de $owner",
+                )
+                ActionButton("Aprovar", { onApprove(card.device) }, Modifier.weight(1f), enabled = enabled, label = "Aprovar dispositivo de $owner")
+            }
         }
     }
-}
-
-@Composable
-private fun CardText(title: String, meta: String, modifier: Modifier) = Column(modifier) {
-    Label(title, titleStyle, Theme.colors.foreground)
-    Label(meta, metaStyle, Theme.colors.mutedForeground, Modifier.padding(top = 4.dp))
 }
 
 @Composable
 private fun ChatItem(chat: ChatCard, online: Boolean, onEdit: (GroupTarget) -> Unit, onDelete: () -> Unit) {
     val colors = Theme.colors
-    Row(Modifier.padding(bottom = 8.dp).card(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Avatar(chat.name, chat.photoUrl, 40.dp, if (chat.group == null) R.drawable.ic_chatbubble_outline else R.drawable.ic_people_outline)
-        CardText(chat.name, "${chat.size} membros", Modifier.weight(1f))
-        if (online && chat.group != null) {
-            CardAction(R.drawable.ic_pencil_outline, "Editar conversa ${chat.name}", colors.primary) { onEdit(chat.group) }
-            CardAction(R.drawable.ic_trash_outline, "Apagar conversa ${chat.name}", colors.destructive, onClick = onDelete)
-        }
-    }
-}
-
-@Composable
-private fun SecurityItem(onClick: () -> Unit) {
-    val colors = Theme.colors
-    Pressable(onClick, Modifier.padding(bottom = 8.dp), pressedAlpha = 0.85f) {
-        Row(Modifier.card(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Icon(R.drawable.ic_lock_closed_outline, 22.dp, colors.foreground)
-            CardText("Senha de criptografia", "Proteger backup das chaves no servidor", Modifier.weight(1f))
-            Icon(R.drawable.ic_chevron_forward, 20.dp, colors.mutedForeground)
-        }
+    val group = chat.group
+    GroupRow(
+        title = chat.name,
+        subtitle = if (group == null) "Conversa particular" else "${chat.size} membros",
+        trailing = {
+            if (online && group != null) {
+                Row {
+                    CardAction(R.drawable.ic_pencil_outline, "Editar conversa ${chat.name}", colors.primary) { onEdit(group) }
+                    CardAction(R.drawable.ic_trash_outline, "Apagar conversa ${chat.name}", colors.destructive, onClick = onDelete)
+                }
+            }
+        },
+    ) {
+        Avatar(chat.name, chat.photoUrl, 44.dp, if (group == null) R.drawable.ic_chatbubble_outline else R.drawable.ic_people_outline)
     }
 }
 
@@ -311,39 +282,17 @@ private fun AddMemberDialog(viewModel: ManagementViewModel) = FormDialog(
         modifier = Modifier.padding(bottom = 12.dp),
         enabled = !form.saving,
         autofill = false,
-        horizontalPadding = 12.dp,
-        background = colors.card,
     )
-    Label("Papel", formLabelStyle, colors.mutedForeground, Modifier.padding(bottom = 8.dp))
-    Row(Modifier.padding(bottom = 12.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
-        RoleChip("Criança", form, UserRole.CHILD, Modifier.weight(1f))
-        RoleChip("Adulto", form, UserRole.ADULT, Modifier.weight(1f))
-    }
-    form.error?.let { Label(it, errorStyle, colors.destructive, Modifier.padding(bottom = 8.dp)) }
-}
-
-@Composable
-private fun RoleChip(text: String, form: MemberForm, role: UserRole, modifier: Modifier) {
-    val colors = Theme.colors
-    val chosen = form.role == role
-    Pressable(
-        onClick = { form.role = role },
-        modifier = modifier,
-        decoration = Modifier
-            .background(if (chosen) colors.primaryTint else Color.Transparent, cardShape)
-            .border(1.dp, if (chosen) colors.primary else colors.border, cardShape)
-            .semantics { selected = chosen },
-        enabled = !form.saving,
+    Label("Quem é?", formLabelStyle, colors.mutedForeground, Modifier.padding(bottom = 8.dp))
+    Segments(
+        options = listOf(UserRole.CHILD, UserRole.ADULT),
+        chosen = form.role,
+        text = { if (it == UserRole.CHILD) "Criança" else "Adulto" },
         role = Role.RadioButton,
-        pressedAlpha = 1f,
-    ) {
-        Label(
-            text,
-            if (chosen) chosenChipStyle else chipStyle,
-            if (chosen) colors.primary else colors.foreground,
-            Modifier.padding(vertical = 13.dp),
-        )
-    }
+        modifier = Modifier.padding(bottom = 4.dp),
+        enabled = !form.saving,
+    ) { form.role = it }
+    form.error?.let { Label(it, errorStyle, colors.destructive, Modifier.padding(top = 8.dp)) }
 }
 
 @Composable
@@ -358,5 +307,5 @@ private fun ChildRemovalDialog(viewModel: ManagementViewModel) = FormDialog(
         "Tem certeza que deseja apagar ${target.name}? Esta ação não pode ser desfeita e a criança será " +
             "deslogada dos dispositivos já conectados.",
     )
-    CheckRow("apagar também as mensagens", target.withChats, !target.busy) { target.withChats = !target.withChats }
+    CheckRow("Apagar também as mensagens", target.withChats, !target.busy) { target.withChats = !target.withChats }
 }

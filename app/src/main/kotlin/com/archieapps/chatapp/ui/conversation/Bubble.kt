@@ -2,6 +2,7 @@ package com.archieapps.chatapp.ui.conversation
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,7 +23,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -54,6 +58,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
@@ -66,41 +71,46 @@ import com.archieapps.chatapp.ui.components.Avatar
 import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.LocalPhoto
+import com.archieapps.chatapp.ui.components.Photo
 import com.archieapps.chatapp.ui.components.Pressable
 import com.archieapps.chatapp.ui.components.Spinner
 import com.archieapps.chatapp.ui.theme.CompactFontScale
 import com.archieapps.chatapp.ui.theme.Theme
+import com.archieapps.chatapp.ui.theme.inWholePixels
+import com.archieapps.chatapp.ui.theme.memberTone
 import com.archieapps.chatapp.ui.theme.textStyle
 import com.archieapps.chatapp.ui.voice.VoiceMessage
 import com.archieapps.chatapp.ui.voice.VoicePlayer
-import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlinx.coroutines.launch
 
-private val bodyStyle = textStyle(15, lineHeight = 22)
+private val bodyStyle = textStyle(16, lineHeight = 22)
 private val fallbackStyle = bodyStyle.copy(fontStyle = FontStyle.Italic)
-private val deletedStyle = textStyle(14).copy(fontStyle = FontStyle.Italic)
-private val metaStyle = textStyle(11)
-private val editedStyle = textStyle(11).copy(fontStyle = FontStyle.Italic)
-private val senderStyle = textStyle(12, FontWeight.SemiBold)
-private val retryStyle = textStyle(12)
-private val quoteSenderStyle = textStyle(12, FontWeight.Bold)
-private val quoteStyle = textStyle(14, lineHeight = 18)
+private val metaStyle = textStyle(12)
+private val senderStyle = textStyle(14, FontWeight.Bold)
+private val retryStyle = textStyle(13, FontWeight.SemiBold)
+private val quoteSenderStyle = textStyle(13, FontWeight.Bold)
+private val quoteStyle = textStyle(14, lineHeight = 19)
 private val chipEmojiStyle = textStyle(14)
-private val chipCountStyle = textStyle(12, FontWeight.SemiBold)
-private val photoErrorStyle = textStyle(12, FontWeight.SemiBold)
+private val chipCountStyle = textStyle(13, FontWeight.Bold)
+private val photoErrorStyle = textStyle(13, FontWeight.Bold)
 
-const val BUBBLE_RADIUS = 16f
+const val BUBBLE_RADIUS = 20f
 const val TAIL_RADIUS = 6f
 
 private val ownShape = RoundedCornerShape(BUBBLE_RADIUS.dp, BUBBLE_RADIUS.dp, TAIL_RADIUS.dp, BUBBLE_RADIUS.dp)
 private val otherShape = RoundedCornerShape(BUBBLE_RADIUS.dp, BUBBLE_RADIUS.dp, BUBBLE_RADIUS.dp, TAIL_RADIUS.dp)
-private val mediumShape = RoundedCornerShape(12.dp)
+private val plainShape = RoundedCornerShape(BUBBLE_RADIUS.dp)
+private val mediumShape = RoundedCornerShape(14.dp)
+private val chipShape = RoundedCornerShape(14.dp)
 private val photoVeil = Color(0f, 0f, 0f, 0.18f)
 private val photoErrorVeil = Color(0f, 0f, 0f, 0.55f)
 
-private val textPadding = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
-private val photoPadding = Modifier.padding(6.dp)
+private val textPadding = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+private val photoPadding = Modifier.padding(5.dp)
 
+private val SenderSize = 32.dp
 private val SwipeStart = 12.dp
 private val SwipeLimit = 56.dp
 private val SwipeTrigger = 48.dp
@@ -108,7 +118,7 @@ private const val SWIPE_ANGLE = 1.4f
 private const val SWIPE_DAMPING = 0.725f
 private const val SWIPE_STIFFNESS = 230.2f
 
-private enum class Slot { QUOTE, META, OTHER }
+private enum class Slot { QUOTE, TEXT, VOICE, META }
 
 @Stable
 interface BubbleActions {
@@ -127,6 +137,28 @@ interface BubbleActions {
     fun download(messageId: String)
 }
 
+@Immutable
+private class BubbleTone(val foreground: Color, val muted: Color, val danger: Color, val inset: Color, val surface: Color)
+
+@Composable
+private fun bubbleTone(mine: Boolean): BubbleTone {
+    val colors = Theme.colors
+    return remember(colors, mine) {
+        if (mine) {
+            BubbleTone(colors.bubbleSelfForeground, colors.bubbleSelfMuted, colors.bubbleSelfDanger, colors.bubbleSelfInset, colors.bubbleSelf)
+        } else {
+            BubbleTone(colors.bubbleOtherForeground, colors.timestamp, colors.destructive, colors.bubbleOtherInset, colors.bubbleOther)
+        }
+    }
+}
+
+private class LastLine {
+    var layout: TextLayoutResult? = null
+
+    val end: Int?
+        get() = layout?.let { ceil(it.getLineRight(it.lineCount - 1)).toInt() }
+}
+
 private class Placement {
     var coordinates: LayoutCoordinates? = null
 
@@ -134,7 +166,15 @@ private class Placement {
 }
 
 @Composable
-fun Bubble(row: ConversationRow.Bubble, highlighted: Boolean, maxWidth: Dp, shadows: BubbleShadows, actions: BubbleActions) {
+fun Bubble(
+    row: ConversationRow.Bubble,
+    first: Boolean,
+    last: Boolean,
+    highlighted: Boolean,
+    maxWidth: Dp,
+    shadows: BubbleShadows,
+    actions: BubbleActions,
+) {
     val placement = remember { Placement() }
     val openMenu = { if (row.canReact) placement.bounds()?.let { actions.menu(row, it) } }
     val description = Modifier.clearAndSetSemantics {
@@ -143,24 +183,29 @@ fun Bubble(row: ConversationRow.Bubble, highlighted: Boolean, maxWidth: Dp, shad
     }
     val interactive = row.content is BubbleContent.Photo || row.content is BubbleContent.Voice
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = if (first) 10.dp else 2.dp, end = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, if (row.mine) Alignment.End else Alignment.Start),
         verticalAlignment = Alignment.Bottom,
     ) {
         if (row.sender != null) {
-            Pressable({ actions.sender(row.sender.id) }, label = "Perfil de ${row.sender.name}") {
-                Avatar(row.sender.name, row.sender.photoUrl, 28.dp)
+            if (last) {
+                Pressable({ actions.sender(row.sender.id) }, label = "Perfil de ${row.sender.name}") {
+                    Avatar(row.sender.name, row.sender.photoUrl, SenderSize)
+                }
+            } else {
+                Spacer(Modifier.width(SenderSize))
             }
         }
         BubbleStack(row.mine, overlap = row.canReact, maxWidth, Modifier.swipeToReply(!row.deleted) { if (row.canReply) actions.reply(row) }) {
             BubbleSurface(
                 row = row,
                 highlighted = highlighted,
-                shadow = if (row.mine) shadows.mine else shadows.other,
+                tail = last,
+                shadow = shadows.of(row.mine, last),
                 onLongPress = { openMenu() },
                 modifier = Modifier.onPlaced { placement.coordinates = it }.then(if (interactive) Modifier else description),
             ) {
-                BubbleBody(row, actions, onLongPress = { openMenu() }, metaModifier = if (interactive) description else Modifier)
+                BubbleBody(row, first, actions, onLongPress = { openMenu() }, metaModifier = if (interactive) description else Modifier)
             }
             if (row.chips.isNotEmpty()) ReactionChips(row, actions)
         }
@@ -236,7 +281,7 @@ private fun BubbleStack(mine: Boolean, overlap: Boolean, maxWidth: Dp, modifier:
         val bubble = measurables[0].measure(limits)
         val chips = measurables.getOrNull(1)?.measure(limits)
         val width = maxOf(bubble.width, chips?.width ?: 0)
-        val chipsTop = bubble.height - if (overlap) 8.dp.roundToPx() else 0
+        val chipsTop = bubble.height - if (overlap && chips != null) 8.dp.roundToPx() else 0
         layout(width, chipsTop + (chips?.height ?: 0)) {
             bubble.place(if (mine) width - bubble.width else 0, 0)
             chips?.place(if (mine) width - chips.width else 0, chipsTop)
@@ -248,13 +293,14 @@ private fun BubbleStack(mine: Boolean, overlap: Boolean, maxWidth: Dp, modifier:
 private fun BubbleSurface(
     row: ConversationRow.Bubble,
     highlighted: Boolean,
+    tail: Boolean,
     shadow: BubbleShadow,
     onLongPress: () -> Unit,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
     val colors = Theme.colors
-    val shape = if (row.mine) ownShape else otherShape
+    val shape = if (!tail) plainShape else if (row.mine) ownShape else otherShape
     var pressed by remember { mutableStateOf(false) }
     val longPress by rememberUpdatedState(onLongPress)
     Box(
@@ -283,47 +329,53 @@ private fun BubbleSurface(
 }
 
 @Composable
-private fun BubbleBody(row: ConversationRow.Bubble, actions: BubbleActions, onLongPress: () -> Unit, metaModifier: Modifier) {
-    val colors = Theme.colors
-    val foreground = if (row.mine) colors.bubbleSelfForeground else colors.bubbleOtherForeground
+private fun BubbleBody(row: ConversationRow.Bubble, first: Boolean, actions: BubbleActions, onLongPress: () -> Unit, metaModifier: Modifier) {
+    val tone = bubbleTone(row.mine)
+    val lastLine = remember { LastLine() }
     Layout(
         content = {
-            if (row.sender != null) {
+            if (row.sender != null && first) {
                 Label(
                     row.sender.name,
                     senderStyle,
-                    colors.timestamp,
+                    memberTone(row.sender.name).text,
                     Modifier
                         .pointerInput(row.sender.id) { detectTapGestures { actions.sender(row.sender.id) } }
-                        .padding(bottom = 4.dp),
+                        .padding(start = if (row.content is BubbleContent.Photo) 8.dp else 0.dp, bottom = 2.dp),
+                    maxLines = 1,
                 )
             }
             if (row.quote != null) {
                 Quote(row.quote, row.mine, Modifier.layoutId(Slot.QUOTE)) { actions.quote(row.quote.messageId) }
             }
             when (val content = row.content) {
-                is BubbleContent.Text -> Label(content.text, bodyStyle, foreground)
+                is BubbleContent.Text -> BasicText(
+                    text = content.text,
+                    modifier = Modifier.layoutId(Slot.TEXT),
+                    style = bodyStyle.inWholePixels(),
+                    onTextLayout = { lastLine.layout = it },
+                    color = { tone.foreground },
+                )
                 is BubbleContent.Photo -> PhotoContent(row, content, actions, onLongPress)
-                is BubbleContent.Voice -> VoiceMessage(row.messageId, content.seconds, row.mine, actions.voices)
-                BubbleContent.VoiceOffline -> Label("Áudio indisponível offline", bodyStyle, foreground)
+                is BubbleContent.Voice -> VoiceMessage(row.messageId, content.seconds, row.mine, actions.voices, Modifier.layoutId(Slot.VOICE))
+                BubbleContent.VoiceOffline -> Label("Áudio indisponível offline", bodyStyle, tone.foreground)
                 BubbleContent.Undecipherable -> Label(
                     "Não foi possível decifrar esta mensagem.",
                     fallbackStyle,
-                    foreground,
-                    Modifier.graphicsLayer { alpha = 0.75f },
+                    tone.muted,
                 )
-                BubbleContent.Deleted -> Label("Mensagem apagada", deletedStyle, colors.mutedForeground)
+                BubbleContent.Deleted -> Label("Mensagem apagada", fallbackStyle, tone.muted)
             }
             if (row.canRetry && row.content !is BubbleContent.Photo) {
                 Pressable({ actions.retry(row) }, Modifier.padding(top = 4.dp), pressedAlpha = 1f) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(R.drawable.ic_material_error_outline, 16.dp, colors.destructive)
+                        Icon(R.drawable.ic_material_error_outline, 16.dp, tone.danger)
                         val sent = if (row.content is BubbleContent.Text) "enviada" else "enviado"
-                        Label("Não $sent. Tentar de novo", retryStyle, colors.destructive)
+                        Label("Não $sent. Tentar de novo", retryStyle, tone.danger)
                     }
                 }
             }
-            Meta(row, metaModifier.layoutId(Slot.META))
+            Meta(row, tone, metaModifier.layoutId(Slot.META).padding(end = if (row.content is BubbleContent.Photo) 8.dp else 0.dp))
         },
     ) { measurables, constraints ->
         val placeables = arrayOfNulls<Placeable>(measurables.size)
@@ -341,58 +393,64 @@ private fun BubbleBody(row: ConversationRow.Bubble, actions: BubbleActions, onLo
             width = maxOf(width, quoteWidth)
             placeables[quote] = measurables[quote].measure(Constraints.fixedWidth(quoteWidth))
         }
-        layout(width, placeables.sumOf { it!!.height }) {
+        val meta = placeables.last()!!
+        val beside = when (measurables.getOrNull(measurables.size - 2)?.layoutId) {
+            Slot.TEXT -> lastLine.end?.let { it + 10.dp.roundToPx() + meta.width }?.takeIf { it <= constraints.maxWidth }
+            Slot.VOICE -> 0
+            else -> null
+        }
+        width = maxOf(width, beside ?: 0)
+        val height = placeables.sumOf { it!!.height } - if (beside == null) 0 else meta.height
+        layout(width, height) {
             var top = 0
-            placeables.forEachIndexed { index, placeable ->
-                val end = row.mine && measurables[index].layoutId == Slot.META
-                placeable!!.place(if (end) width - placeable.width else 0, top)
+            for (index in 0 until placeables.lastIndex) {
+                val placeable = placeables[index]!!
+                placeable.place(0, top)
                 top += placeable.height
             }
+            meta.place(width - meta.width, height - meta.height)
         }
     }
 }
 
 @Composable
-private fun Meta(row: ConversationRow.Bubble, modifier: Modifier) {
-    val colors = Theme.colors
+private fun Meta(row: ConversationRow.Bubble, tone: BubbleTone, modifier: Modifier) {
     Row(
-        modifier = modifier.padding(top = 4.dp),
+        modifier = modifier.padding(top = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = if (row.mine) Alignment.Bottom else Alignment.Top,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (row.edited) Label("editada", editedStyle, colors.timestamp)
-        Label(row.time, metaStyle, colors.timestamp)
+        if (row.edited) Label("editada", metaStyle, tone.muted)
+        Label(row.time, metaStyle, tone.muted)
         if (row.receipt != null) {
-            Box(Modifier.padding(start = 2.dp).width(16.dp), contentAlignment = Alignment.Center) {
-                val icon = when (row.receipt) {
-                    Receipt.SENDING -> R.drawable.ic_material_schedule
-                    Receipt.SENT -> R.drawable.ic_material_done
-                    Receipt.READ -> R.drawable.ic_material_done_all
-                }
-                Icon(icon, 14.dp, if (row.receipt == Receipt.READ) colors.primary else colors.timestamp)
+            val icon = when (row.receipt) {
+                Receipt.SENDING -> R.drawable.ic_material_schedule
+                Receipt.SENT -> R.drawable.ic_material_done
+                Receipt.READ -> R.drawable.ic_material_done_all
             }
+            Icon(icon, 16.dp, if (row.receipt == Receipt.READ) tone.foreground else tone.muted)
         }
     }
 }
 
 @Composable
 private fun Quote(reply: ReplySnapshot, mine: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val colors = Theme.colors
+    val tone = bubbleTone(mine)
+    val accent = if (mine) tone.foreground else memberTone(reply.senderName).text
     Pressable(
         onClick = onClick,
-        modifier = modifier.padding(bottom = 8.dp),
+        modifier = modifier.padding(top = 3.dp, bottom = 6.dp),
         decoration = Modifier
             .fillMaxWidth()
             .clip(mediumShape)
-            .background(if (mine) colors.overlayLight else colors.background)
-            .drawBehind { drawRect(colors.primary, size = Size(4.dp.toPx(), size.height)) }
-            .border(1.dp, colors.border, mediumShape),
+            .background(tone.inset)
+            .drawBehind { drawRect(accent, size = Size(4.dp.toPx(), size.height)) },
         pressedAlpha = 0.75f,
         contentAlignment = Alignment.CenterStart,
     ) {
-        Column(Modifier.padding(start = 16.dp, top = 9.dp, end = 13.dp, bottom = 9.dp)) {
-            Label(reply.senderName, quoteSenderStyle, colors.primary, maxLines = 1)
-            Label(reply.preview, quoteStyle, colors.mutedForeground, Modifier.padding(top = 2.dp), maxLines = 2)
+        Column(Modifier.padding(start = 14.dp, top = 7.dp, end = 12.dp, bottom = 7.dp)) {
+            Label(reply.senderName, quoteSenderStyle, accent, maxLines = 1)
+            Label(reply.preview, quoteStyle, tone.muted, Modifier, maxLines = 2)
         }
     }
 }
@@ -451,9 +509,9 @@ private fun ReactionChips(row: ConversationRow.Bubble, actions: BubbleActions) {
             Pressable(
                 onClick = { actions.reactions(row) },
                 decoration = Modifier
-                    .background(if (chip.mine) colors.bubbleSelf else colors.muted, mediumShape)
-                    .border(1.dp, if (chip.mine) colors.primary else colors.border, mediumShape)
-                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                    .background(if (chip.mine) colors.primaryTintStrong else colors.card, chipShape)
+                    .border(if (chip.mine) 1.5.dp else 1.dp, if (chip.mine) colors.primary else colors.border, chipShape)
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
                 label = "${chip.emoji} ${chip.count}${if (chip.mine) ", inclui sua reação" else ""}",
                 pressedAlpha = 0.7f,
             ) {

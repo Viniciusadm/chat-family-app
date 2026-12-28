@@ -1,6 +1,7 @@
 package com.archieapps.chatapp.ui.info
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.archieapps.chatapp.R
 import com.archieapps.chatapp.ui.components.Avatar
@@ -54,6 +56,7 @@ import com.archieapps.chatapp.ui.components.Screen
 import com.archieapps.chatapp.ui.components.Spinner
 import com.archieapps.chatapp.ui.components.behindOverlay
 import com.archieapps.chatapp.ui.conversation.DeskViewer
+import com.archieapps.chatapp.ui.conversation.awaitRemoval
 import com.archieapps.chatapp.ui.home.MIN_SEARCH_CHARS
 import com.archieapps.chatapp.ui.home.SearchBar
 import com.archieapps.chatapp.ui.home.SearchRow
@@ -65,11 +68,11 @@ import com.archieapps.chatapp.ui.theme.CompactFontScale
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
 
-private val barStyle = textStyle(18, FontWeight.SemiBold)
-private val nameStyle = textStyle(26, FontWeight.SemiBold, lineHeight = 32, align = TextAlign.Center)
-private val subtitleStyle = textStyle(14, align = TextAlign.Center)
-private val actionStyle = textStyle(12, align = TextAlign.Center)
-private val hintStyle = textStyle(14, align = TextAlign.Center)
+private val barStyle = textStyle(20, FontWeight.Bold)
+private val nameStyle = textStyle(28, FontWeight.Bold, lineHeight = 34, align = TextAlign.Center)
+private val subtitleStyle = textStyle(16, align = TextAlign.Center)
+private val actionStyle = textStyle(13, FontWeight.SemiBold, align = TextAlign.Center)
+private val hintStyle = textStyle(16, lineHeight = 22, align = TextAlign.Center)
 private val pillShape = RoundedCornerShape(20.dp)
 
 enum class InfoStart { MEMBERS, MEDIA, SEARCH }
@@ -149,7 +152,7 @@ private fun TopBar(searching: Boolean, onBack: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(WindowInsets.statusBars.asPaddingValues())
-            .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+            .padding(start = 8.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
         Arrangement.spacedBy(8.dp),
         Alignment.CenterVertically,
     ) {
@@ -200,7 +203,7 @@ private fun Hero(state: InfoState, onPhoto: () -> Unit) {
 private fun Actions(state: InfoState, onSearch: () -> Unit, onExport: () -> Unit, onMute: () -> Unit, onEdit: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-        Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         val each = Modifier.weight(1f, fill = false).widthIn(max = 96.dp)
         Action(R.drawable.ic_search, "Pesquisar", "Pesquisar mensagens nesta conversa", each, onClick = onSearch)
@@ -219,10 +222,10 @@ private fun Action(icon: Int, text: String, label: String, modifier: Modifier, a
     Pressable(onClick, modifier, label = label, pressedAlpha = 0.7f) {
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             Box(
-                Modifier.fillMaxWidth().height(56.dp).background(if (active) colors.primaryTintStrong else colors.muted, pillShape),
+                Modifier.fillMaxWidth().height(56.dp).background(if (active) colors.primaryTintStrong else colors.card, pillShape),
                 Alignment.Center,
             ) {
-                Icon(icon, 24.dp, if (active) colors.primary else colors.foreground)
+                Icon(icon, 24.dp, colors.primary)
             }
             CompactFontScale { Label(text, actionStyle, colors.foreground, maxLines = 1) }
         }

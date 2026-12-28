@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,8 +40,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -54,7 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.archieapps.chatapp.ui.theme.Accelerate
-import com.archieapps.chatapp.ui.theme.CompactFontScale
+import com.archieapps.chatapp.ui.theme.CardShape
 import com.archieapps.chatapp.ui.theme.MODAL_FADE_MILLIS
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
@@ -68,12 +68,10 @@ import kotlinx.coroutines.launch
 private const val TOAST_MILLIS = 2_000L
 private const val TOAST_FADE_MILLIS = 180
 
-private val titleStyle = textStyle(20, FontWeight.SemiBold, lineHeight = 26)
-private val messageStyle = textStyle(15, lineHeight = 20)
-private val buttonStyle = textStyle(16, FontWeight.SemiBold, align = TextAlign.Center)
+private val titleStyle = textStyle(22, FontWeight.Bold, lineHeight = 28)
+private val messageStyle = textStyle(16, lineHeight = 22)
 private val toastStyle = textStyle(14, FontWeight.Medium, align = TextAlign.Center)
 private val mediaToastColor = Color(40, 40, 40, 235)
-private val cardShape = RoundedCornerShape(24.dp)
 
 enum class AlertButtonKind { DEFAULT, CANCEL, DESTRUCTIVE }
 
@@ -149,6 +147,25 @@ fun Overlay(
 }
 
 @Composable
+fun DialogCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val colors = Theme.colors
+    Column(
+        modifier = modifier
+            .padding(horizontal = 20.dp)
+            .widthIn(max = 400.dp)
+            .fillMaxWidth()
+            .shadow(12.dp, CardShape)
+            .background(colors.card, CardShape)
+            .pointerInput(Unit) {}
+            .semantics { paneTitle = title }
+            .padding(24.dp),
+    ) {
+        Label(title, titleStyle, colors.foreground, Modifier.padding(bottom = 8.dp).semantics { heading() })
+        content()
+    }
+}
+
+@Composable
 fun AlertHost(messenger: Messenger) {
     val queue by messenger.alerts.collectAsStateWithLifecycle()
     val request = queue.firstOrNull()
@@ -186,8 +203,8 @@ private fun AlertCard(request: AlertRequest, onClick: (AlertButton) -> Unit) {
                 scaleY = scale.value
                 alpha = opacity.value
             }
-            .shadow(12.dp, cardShape)
-            .background(colors.card, cardShape)
+            .shadow(12.dp, CardShape)
+            .background(colors.card, CardShape)
             .pointerInput(Unit) {}
             .semantics { paneTitle = request.title }
             .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 20.dp),
@@ -210,23 +227,16 @@ private fun AlertCard(request: AlertRequest, onClick: (AlertButton) -> Unit) {
 }
 
 @Composable
-private fun AlertAction(button: AlertButton, modifier: Modifier, onClick: () -> Unit) {
-    val colors = Theme.colors
-    val (surface, text) = when (button.kind) {
-        AlertButtonKind.DEFAULT -> colors.primary to colors.primaryForeground
-        AlertButtonKind.CANCEL -> colors.muted to colors.foreground
-        AlertButtonKind.DESTRUCTIVE -> colors.destructive to colors.destructiveForeground
-    }
-    Pressable(
-        onClick = onClick,
-        modifier = modifier,
-        decoration = Modifier.background(surface, CircleShape).heightIn(min = 48.dp).padding(horizontal = 16.dp),
-        pressedAlpha = 0.8f,
-        pressedScale = 0.98f,
-    ) {
-        CompactFontScale { Label(button.text, buttonStyle, text, maxLines = 2) }
-    }
-}
+private fun AlertAction(button: AlertButton, modifier: Modifier, onClick: () -> Unit) = ActionButton(
+    text = button.text,
+    onClick = onClick,
+    modifier = modifier,
+    kind = when (button.kind) {
+        AlertButtonKind.DEFAULT -> ButtonKind.PRIMARY
+        AlertButtonKind.CANCEL -> ButtonKind.TONAL
+        AlertButtonKind.DESTRUCTIVE -> ButtonKind.DANGER_FILLED
+    },
+)
 
 @Composable
 fun BoxScope.ToastHost(messenger: Messenger) {
@@ -254,6 +264,6 @@ fun BoxScope.ToastHost(messenger: Messenger) {
             .shadow(4.dp, CircleShape)
             .background(if (request.overMedia) mediaToastColor else colors.foreground, CircleShape)
             .semantics { liveRegion = LiveRegionMode.Polite }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
     )
 }

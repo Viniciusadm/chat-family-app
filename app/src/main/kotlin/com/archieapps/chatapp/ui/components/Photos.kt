@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -35,10 +37,12 @@ import coil3.request.crossfade
 import com.archieapps.chatapp.R
 import com.archieapps.chatapp.data.media.PhotoFiles
 import com.archieapps.chatapp.ui.theme.Theme
+import com.archieapps.chatapp.ui.theme.memberTone
 import com.archieapps.chatapp.ui.theme.textStyle
-import kotlin.math.roundToInt
-import okio.Path.Companion.toOkioPath
 import java.io.File
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.filter
+import okio.Path.Companion.toOkioPath
 
 data class RemotePhoto(val url: String)
 
@@ -113,19 +117,25 @@ fun initials(name: String): String =
 @Composable
 fun Avatar(name: String, photoUrl: String?, size: Dp, @DrawableRes icon: Int = R.drawable.ic_person_outline) {
     val colors = Theme.colors
+    val group = icon == R.drawable.ic_people_outline
+    val shape = if (group) RoundedCornerShape(size * 0.32f) else CircleShape
     var failed by remember(photoUrl) { mutableStateOf(false) }
+    val letters = remember(name) { initials(name) }
     Box(
-        modifier = Modifier.size(size).clip(CircleShape).background(colors.primaryTint).clearAndSetSemantics {},
+        modifier = Modifier
+            .size(size)
+            .clip(shape)
+            .background(if (group) colors.primaryTintStrong else memberTone(name).fill)
+            .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        val letters = remember(name) { initials(name) }
         if (photoUrl != null && !failed) {
             Photo(photoUrl, Modifier.fillMaxSize(), crossfadeMillis = 120) { failed = true }
-        } else if (letters.isNotEmpty()) {
-            val style = remember(size) { textStyle(maxOf(12, (size.value * 0.36f).roundToInt()), FontWeight.Bold) }
-            Label(letters, style, colors.primary, maxLines = 1)
+        } else if (group || letters.isEmpty()) {
+            Icon(icon, (size.value * 0.5f).roundToInt().dp, if (group) colors.primary else Color.White)
         } else {
-            Icon(icon, (size.value * 0.5f).roundToInt().dp, colors.primary)
+            val style = remember(size) { textStyle(maxOf(12, (size.value * 0.38f).roundToInt()), FontWeight.Bold) }
+            Label(letters, style, Color.White, maxLines = 1)
         }
     }
 }

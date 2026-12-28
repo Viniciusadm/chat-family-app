@@ -3,8 +3,6 @@ package com.archieapps.chatapp.ui.info
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,36 +19,40 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.archieapps.chatapp.R
+import com.archieapps.chatapp.core.database.first
 import com.archieapps.chatapp.data.UserRole
 import com.archieapps.chatapp.ui.components.Avatar
+import com.archieapps.chatapp.ui.components.CardGroup
+import com.archieapps.chatapp.ui.components.GroupRow
 import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.LocalPhoto
 import com.archieapps.chatapp.ui.components.Pressable
+import com.archieapps.chatapp.ui.components.RowIcon
+import com.archieapps.chatapp.ui.components.SectionTitle
 import com.archieapps.chatapp.ui.components.Spinner
 import com.archieapps.chatapp.ui.components.bottomHairline
+import com.archieapps.chatapp.ui.management.AddIcon
 import com.archieapps.chatapp.ui.photo.ViewerPhoto
 import com.archieapps.chatapp.ui.theme.CompactFontScale
 import com.archieapps.chatapp.ui.theme.Theme
@@ -60,12 +61,8 @@ import com.archieapps.chatapp.ui.theme.textStyle
 private const val COLUMNS = 3
 
 private val tabStyle = textStyle(16, FontWeight.Medium)
-private val selectedTabStyle = textStyle(16, FontWeight.SemiBold)
-private val sectionStyle = textStyle(14, FontWeight.Medium)
-private val rowTitleStyle = textStyle(16, FontWeight.Medium, lineHeight = 22)
-private val rowSubtitleStyle = textStyle(14, lineHeight = 18)
-private val badgeStyle = textStyle(12, FontWeight.Medium)
-private val badgeShape = RoundedCornerShape(8.dp)
+private val selectedTabStyle = textStyle(16, FontWeight.Bold)
+private val tileShape = RoundedCornerShape(12.dp)
 
 enum class InfoTab { MEMBERS, MEDIA, SETTINGS }
 
@@ -135,7 +132,7 @@ private fun TabBar(isGroup: Boolean, selected: InfoTab, onSelect: (InfoTab) -> U
                         text = when (tab) {
                             InfoTab.MEMBERS -> if (isGroup) "Membros" else "Em comum"
                             InfoTab.MEDIA -> "Mídias"
-                            InfoTab.SETTINGS -> "Configurações"
+                            InfoTab.SETTINGS -> "Ajustes"
                         },
                         style = if (chosen) selectedTabStyle else tabStyle,
                         color = if (chosen) colors.foreground else colors.mutedForeground,
@@ -149,88 +146,24 @@ private fun TabBar(isGroup: Boolean, selected: InfoTab, onSelect: (InfoTab) -> U
 }
 
 @Composable
-private fun Section(text: String) = Label(
-    text,
-    sectionStyle,
-    Theme.colors.mutedForeground,
-    Modifier.padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 8.dp).semantics { heading() },
-)
-
-@Composable
-private fun InfoRow(
-    title: String,
-    subtitle: String? = null,
-    destructive: Boolean = false,
-    label: String? = null,
-    onClick: (() -> Unit)? = null,
-    trailing: @Composable () -> Unit = {},
-    leading: @Composable () -> Unit,
-) {
-    val colors = Theme.colors
-    val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsPressedAsState()
-    val content: @Composable () -> Unit = {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 12.dp),
-            Arrangement.spacedBy(16.dp),
-            Alignment.CenterVertically,
-        ) {
-            Box(Modifier.width(44.dp), Alignment.Center) { leading() }
-            Column(Modifier.weight(1f)) {
-                Label(title, rowTitleStyle, if (destructive) colors.destructive else colors.foreground)
-                if (subtitle != null) Label(subtitle, rowSubtitleStyle, colors.mutedForeground, Modifier.padding(top = 2.dp))
-            }
-            trailing()
-        }
-    }
-    if (onClick == null) {
-        Box(Modifier.semantics(mergeDescendants = true) {}) { content() }
-    } else {
-        Pressable(
-            onClick = onClick,
-            decoration = Modifier.background(if (pressed) colors.muted else Color.Transparent),
-            label = label,
-            pressedAlpha = 1f,
-            interactions = interactions,
-        ) { content() }
-    }
-}
+private fun Section(text: String) = SectionTitle(text, Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp))
 
 private fun LazyListScope.members(viewModel: InfoViewModel, state: InfoState, onMember: (memberId: String) -> Unit) {
     item(key = "count") { Section(if (state.members.size == 1) "1 membro" else "${state.members.size} membros") }
     if (state.group != null) {
         item(key = "add") {
-            InfoRow("Adicionar membros", onClick = { viewModel.editGroup(state.group) }) {
-                Box(Modifier.size(44.dp).background(Theme.colors.primary, CircleShape), Alignment.Center) {
-                    Icon(R.drawable.ic_person_add, 20.dp, Theme.colors.primaryForeground)
-                }
-            }
+            GroupRow("Adicionar membros", onClick = { viewModel.editGroup(state.group) }) { AddIcon(R.drawable.ic_person_add) }
         }
     }
     items(state.members, key = { it.id }) { member ->
-        InfoRow(
+        GroupRow(
             title = member.title,
-            subtitle = member.muted,
+            subtitle = member.muted ?: member.role?.let { if (it == UserRole.ADULT) "Adulto" else "Criança" },
             label = listOfNotNull("Ver perfil de ${member.title}", member.muted).joinToString(", "),
             onClick = if (member.self) null else ({ onMember(member.id) }),
-            trailing = { if (member.role != null) RoleBadge(member.role) },
         ) {
             Avatar(member.name, member.photoUrl, 44.dp)
         }
-    }
-}
-
-@Composable
-private fun RoleBadge(role: UserRole) {
-    val colors = Theme.colors
-    val adult = role == UserRole.ADULT
-    CompactFontScale {
-        Label(
-            if (adult) "Adulto" else "Criança",
-            badgeStyle,
-            if (adult) colors.primary else colors.mutedForeground,
-            Modifier.background(if (adult) colors.primaryTint else colors.muted, badgeShape).padding(horizontal = 8.dp, vertical = 4.dp),
-        )
     }
 }
 
@@ -248,7 +181,7 @@ private fun LazyListScope.commonGroups(groups: List<InfoGroup>, onChat: (chatId:
         item(key = "empty") { Box(Modifier.fillMaxWidth().padding(20.dp, 24.dp), Alignment.Center) { Hint("Vocês ainda não estão em nenhum grupo juntos.") } }
     }
     items(groups, key = { it.chatId }) { group ->
-        InfoRow(group.name, "${group.size} membros", onClick = { onChat(group.chatId) }) {
+        GroupRow(group.name, subtitle = "${group.size} membros", onClick = { onChat(group.chatId) }) {
             Avatar(group.name, group.photoUrl, 44.dp, R.drawable.ic_people_outline)
         }
     }
@@ -269,9 +202,9 @@ private fun LazyListScope.media(rows: List<List<ViewerPhoto>>?, onLoad: (message
         return
     }
     items(rows, key = { it.first().messageId }) { photos ->
-        Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.padding(start = 16.dp, top = 6.dp, end = 16.dp), Arrangement.spacedBy(6.dp)) {
             for (photo in photos) Tile(photo, Modifier.weight(1f), onLoad) { onPhoto(photo.messageId) }
-            if (photos.size < COLUMNS) Spacer(Modifier.weight((COLUMNS - photos.size).toFloat()).padding(start = 2.dp * (COLUMNS - photos.size - 1)))
+            if (photos.size < COLUMNS) repeat(COLUMNS - photos.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -282,7 +215,7 @@ private fun Tile(photo: ViewerPhoto, modifier: Modifier, onLoad: (messageId: Str
     Pressable(
         onClick = onClick,
         modifier = modifier.aspectRatio(1f),
-        decoration = Modifier.background(colors.muted),
+        decoration = Modifier.clip(tileShape).background(colors.muted),
         label = "Abrir foto",
         pressedAlpha = 0.8f,
     ) {
@@ -295,49 +228,36 @@ private fun Tile(photo: ViewerPhoto, modifier: Modifier, onLoad: (messageId: Str
 }
 
 @Composable
-private fun Settings(viewModel: InfoViewModel, state: InfoState, storage: Long?, exporting: Boolean) = Column {
-    SettingsRow(
-        R.drawable.ic_folder_open_outline,
-        "Armazenamento",
-        if (storage == null) "Calculando…" else "Fotos e áudios neste aparelho · ${formatBytes(storage)}",
-    )
-    Divider()
-    SettingsRow(
-        R.drawable.ic_lock_closed_outline,
-        "Criptografia",
-        "As mensagens são protegidas com criptografia de ponta a ponta. Só quem participa da conversa consegue ler.",
-    )
-    Divider()
-    SettingsRow(
-        R.drawable.ic_share_outline,
-        if (exporting) "Exportando…" else "Exportar conversa",
-        "Gera um arquivo de texto com as mensagens",
-        onClick = if (exporting) null else viewModel::export,
-    )
-    SettingsRow(
-        R.drawable.ic_remove_circle_outline,
-        "Limpar conversa",
-        "Apaga as mensagens só deste aparelho",
-        destructive = true,
-        onClick = viewModel::clear,
-    )
-    if (state.group != null) {
-        Divider()
-        SettingsRow(
-            R.drawable.ic_trash_outline,
-            "Apagar grupo",
-            "Remove o grupo e as mensagens para todos",
-            destructive = true,
-            onClick = viewModel::askGroupRemoval,
-        )
+private fun Settings(viewModel: InfoViewModel, state: InfoState, storage: Long?, exporting: Boolean) =
+    Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
+        CardGroup {
+            GroupRow(
+                "Armazenamento",
+                subtitle = if (storage == null) "Calculando…" else "${formatBytes(storage)} em fotos e áudios neste aparelho",
+            ) { RowIcon(R.drawable.ic_folder_open_outline) }
+            GroupRow("Criptografia de ponta a ponta", subtitle = "Só quem participa da conversa consegue ler as mensagens.") {
+                RowIcon(R.drawable.ic_lock_closed_outline)
+            }
+            GroupRow(
+                if (exporting) "Exportando…" else "Exportar conversa",
+                subtitle = "Gera um arquivo de texto com as mensagens",
+                onClick = if (exporting) null else viewModel::export,
+            ) { RowIcon(R.drawable.ic_share_outline) }
+        }
+        CardGroup {
+            GroupRow(
+                "Limpar conversa",
+                subtitle = "Apaga as mensagens só deste aparelho",
+                destructive = true,
+                onClick = viewModel::clear,
+            ) { RowIcon(R.drawable.ic_remove_circle_outline, destructive = true) }
+            if (state.group != null) {
+                GroupRow(
+                    "Apagar grupo",
+                    subtitle = "Remove o grupo e as mensagens para todos",
+                    destructive = true,
+                    onClick = viewModel::askGroupRemoval,
+                ) { RowIcon(R.drawable.ic_trash_outline, destructive = true) }
+            }
+        }
     }
-}
-
-@Composable
-private fun SettingsRow(icon: Int, title: String, subtitle: String, destructive: Boolean = false, onClick: (() -> Unit)? = null) =
-    InfoRow(title, subtitle, destructive, onClick = onClick) {
-        Icon(icon, 24.dp, if (destructive) Theme.colors.destructive else Theme.colors.mutedForeground)
-    }
-
-@Composable
-private fun Divider() = Spacer(Modifier.padding(vertical = 8.dp).fillMaxWidth().bottomHairline(Theme.colors.border))

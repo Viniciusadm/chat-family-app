@@ -27,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,23 +37,26 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import com.archieapps.chatapp.data.messages.SearchSnippet
 import com.archieapps.chatapp.ui.components.Avatar
 import com.archieapps.chatapp.ui.components.Label
-import com.archieapps.chatapp.ui.components.bottomHairline
 import com.archieapps.chatapp.ui.theme.CompactFontScale
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.inWholePixels
+import com.archieapps.chatapp.ui.theme.memberTone
 import com.archieapps.chatapp.ui.theme.textStyle
 
-private val nameStyle = textStyle(16, FontWeight.SemiBold)
-private val previewStyle = textStyle(14)
-private val timeStyle = textStyle(12)
-private val countStyle = textStyle(12, FontWeight.Bold)
-private val deletedStyle = textStyle(11, FontWeight.SemiBold, letterSpacing = 0.4.sp)
-private val resultNameStyle = textStyle(15, FontWeight.SemiBold)
+private val nameStyle = textStyle(17, FontWeight.SemiBold)
+private val unreadNameStyle = textStyle(17, FontWeight.Bold)
+private val previewStyle = textStyle(15)
+private val unreadPreviewStyle = textStyle(15, FontWeight.SemiBold)
+private val timeStyle = textStyle(13)
+private val unreadTimeStyle = textStyle(13, FontWeight.Bold)
+private val countStyle = textStyle(13, FontWeight.Bold)
+private val deletedStyle = textStyle(12, FontWeight.SemiBold)
 private val badgeShape = RoundedCornerShape(12.dp)
+private val rowShape = RoundedCornerShape(20.dp)
 private val railShape = RoundedCornerShape(2.dp)
 
 @Composable
@@ -72,14 +74,14 @@ private fun ListRow(
     Box(
         modifier
             .fillMaxWidth()
-            .background(if (pressed) colors.muted else Color.Transparent)
+            .padding(horizontal = 8.dp)
+            .background(if (pressed) colors.muted else Color.Transparent, rowShape)
             .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description }
-            .bottomHairline(colors.border),
+            .semantics { contentDescription = description },
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(padding).clearAndSetSemantics {},
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = verticalAlignment,
             content = content,
         )
@@ -89,31 +91,37 @@ private fun ListRow(
 @Composable
 fun ChatRow(row: ChatRowState, onClick: () -> Unit) {
     val colors = Theme.colors
+    val unread = row.unreadCount > 0
     ListRow(
         onClick = onClick,
         description = remember(row) { row.description },
-        padding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-        modifier = if (row.deleted) Modifier.alpha(0.7f) else Modifier,
+        padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Avatar(row.avatarName, row.photoUrl, 48.dp, row.icon)
+        Avatar(row.avatarName, row.photoUrl, 56.dp, row.icon)
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Label(row.name, nameStyle, colors.foreground, Modifier.weight(1f), maxLines = 1)
+                Label(row.name, if (unread) unreadNameStyle else nameStyle, colors.foreground, Modifier.weight(1f), maxLines = 1)
                 if (row.deleted) DeletedBadge()
-                if (row.time != null) Label(row.time, timeStyle, colors.timestamp)
+                if (row.time != null) Label(row.time, if (unread) unreadTimeStyle else timeStyle, if (unread) colors.primary else colors.timestamp)
             }
-            if (row.preview != null || row.unreadCount > 0) {
+            if (row.preview != null || unread) {
                 Row(
-                    modifier = Modifier.padding(top = 4.dp).heightIn(min = 22.dp),
+                    modifier = Modifier.padding(top = 2.dp).heightIn(min = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (row.preview == null) {
                         Spacer(Modifier.weight(1f))
                     } else {
-                        Label(row.preview, previewStyle, colors.mutedForeground, Modifier.weight(1f), maxLines = 1)
+                        Label(
+                            row.preview,
+                            if (unread) unreadPreviewStyle else previewStyle,
+                            if (unread) colors.foreground else colors.mutedForeground,
+                            Modifier.weight(1f),
+                            maxLines = 1,
+                        )
                     }
-                    if (row.unreadCount > 0) UnreadBadge(row.unreadCount)
+                    if (unread) UnreadBadge(row.unreadCount)
                 }
             }
         }
@@ -124,7 +132,7 @@ fun ChatRow(row: ChatRowState, onClick: () -> Unit) {
 private fun DeletedBadge() {
     val colors = Theme.colors
     Box(Modifier.background(colors.muted, badgeShape).padding(horizontal = 8.dp, vertical = 2.dp)) {
-        CompactFontScale { Label("EXCLUÍDO", deletedStyle, colors.mutedForeground) }
+        CompactFontScale { Label("Excluído", deletedStyle, colors.mutedForeground) }
     }
 }
 
@@ -133,13 +141,13 @@ private fun UnreadBadge(count: Int) {
     val colors = Theme.colors
     Box(
         modifier = Modifier
-            .height(22.dp)
-            .widthIn(min = 22.dp)
-            .background(colors.primary, CircleShape)
+            .height(24.dp)
+            .widthIn(min = 24.dp)
+            .background(colors.action, CircleShape)
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        CompactFontScale { Label(if (count > 99) "99+" else "$count", countStyle, colors.primaryForeground, maxLines = 1) }
+        CompactFontScale { Label(if (count > 99) "99+" else "$count", countStyle, colors.actionForeground, maxLines = 1) }
     }
 }
 
@@ -149,13 +157,13 @@ fun SearchRow(row: SearchRowState, onClick: () -> Unit) {
     ListRow(
         onClick = onClick,
         description = "Resultado em ${row.chatName}: ${row.snippet.text}",
-        padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        padding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(Modifier.width(3.dp).fillMaxHeight().background(if (row.mine) colors.primary else colors.border, railShape))
+        Box(Modifier.width(4.dp).fillMaxHeight().background(if (row.mine) colors.primary else memberTone(row.sender ?: row.chatName).text, railShape))
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Label(row.chatName, resultNameStyle, colors.foreground, Modifier.weight(1f), maxLines = 1)
+                Label(row.chatName, nameStyle, colors.foreground, Modifier.weight(1f), maxLines = 1)
                 Label(row.time, timeStyle, colors.timestamp)
             }
             if (row.sender != null) {

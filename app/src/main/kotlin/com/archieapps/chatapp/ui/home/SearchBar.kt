@@ -26,17 +26,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.archieapps.chatapp.R
 import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.Pressable
-import com.archieapps.chatapp.ui.components.bottomHairline
 import com.archieapps.chatapp.ui.theme.CompactFontScale
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.inWholePixels
 import com.archieapps.chatapp.ui.theme.textStyle
 
-private val fieldStyle = textStyle(15)
+private val fieldStyle = textStyle(16)
 
 @Composable
 fun SearchBar(query: TextFieldState, placeholder: String = "Buscar em mensagens", focus: FocusRequester? = null) {
@@ -44,16 +44,14 @@ fun SearchBar(query: TextFieldState, placeholder: String = "Buscar em mensagens"
     Box(
         Modifier
             .fillMaxWidth()
-            .background(colors.background)
-            .bottomHairline(colors.border)
-            .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 12.dp),
+            .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 8.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(40.dp).background(colors.muted, CircleShape).padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxWidth().height(48.dp).background(colors.muted, CircleShape).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(R.drawable.ic_search, 18.dp, colors.mutedForeground)
+            Icon(R.drawable.ic_search, 20.dp, colors.mutedForeground)
             CompactFontScale {
                 val sized = fieldStyle.inWholePixels()
                 BasicTextField(
@@ -78,8 +76,8 @@ fun SearchBar(query: TextFieldState, placeholder: String = "Buscar em mensagens"
                 )
             }
             if (query.text.isNotEmpty()) {
-                Pressable({ query.clearText() }, Modifier.size(24.dp), label = "Limpar busca", pressedAlpha = 0.6f) {
-                    Icon(R.drawable.ic_close_circle, 18.dp, colors.mutedForeground)
+                Pressable({ query.clearText() }, Modifier.size(32.dp), label = "Limpar busca", pressedAlpha = 0.6f) {
+                    Icon(R.drawable.ic_close_circle, 20.dp, colors.mutedForeground)
                 }
             }
         }

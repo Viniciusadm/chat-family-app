@@ -34,12 +34,13 @@ import com.archieapps.chatapp.ui.components.FieldKind
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.LightStatusBarIcons
 import com.archieapps.chatapp.ui.components.Messenger
+import com.archieapps.chatapp.ui.components.TextButton
 import com.archieapps.chatapp.ui.photo.CropEditor
 import com.archieapps.chatapp.ui.theme.Theme
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 private const val MIN_PARTICIPANTS = 3
 private const val GROUP_PHOTO_SIDE = 512
@@ -204,7 +205,6 @@ fun GroupDialogs(editor: GroupEditor, people: List<Person>, photoOf: (chatId: St
                     else -> if (creating) "Criar" else "Salvar"
                 },
                 enabled = !form.busy && form.name.text.isNotBlank() && people.count { it.id in form.selected } >= MIN_PARTICIPANTS,
-                spinning = creating && form.saving,
                 onClick = { editor.submit(form) },
             )
         },
@@ -218,8 +218,6 @@ fun GroupDialogs(editor: GroupEditor, people: List<Person>, photoOf: (chatId: St
             modifier = Modifier.padding(bottom = 12.dp),
             enabled = !form.saving,
             autofill = false,
-            horizontalPadding = 12.dp,
-            background = colors.card,
         )
         Label("Participantes (mínimo 3)", formLabelStyle, colors.mutedForeground, Modifier.padding(bottom = 8.dp))
         LazyColumn(Modifier.heightIn(max = 220.dp).padding(bottom = 8.dp)) {
@@ -251,30 +249,17 @@ private fun GroupPhoto(editor: GroupEditor, form: GroupForm, name: String, photo
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { if (it != null) editor.openPhoto(it) }
     Column(
         Modifier.fillMaxWidth().padding(bottom = 16.dp),
-        Arrangement.spacedBy(12.dp),
+        Arrangement.spacedBy(4.dp),
         Alignment.CenterHorizontally,
     ) {
-        Avatar(name, photoUrl, 88.dp, R.drawable.ic_people_outline)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            OutlineButton(
-                text = if (photoUrl == null) "Adicionar foto" else "Trocar foto",
-                icon = R.drawable.ic_camera_outline,
-                onClick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+        Avatar(name, photoUrl, 96.dp, R.drawable.ic_people_outline)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+            TextButton(
+                if (form.savingPhoto) "Salvando foto..." else if (photoUrl == null) "Adicionar foto" else "Trocar foto",
+                { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
                 enabled = !form.busy,
-                busy = form.savingPhoto,
             )
-            if (photoUrl != null) {
-                OutlineButton(
-                    "Remover",
-                    R.drawable.ic_trash_outline,
-                    editor::removePhoto,
-                    color = Theme.colors.destructive,
-                    enabled = !form.busy,
-                )
-            }
+            if (photoUrl != null) TextButton("Remover foto", editor::removePhoto, enabled = !form.busy)
         }
     }
 }

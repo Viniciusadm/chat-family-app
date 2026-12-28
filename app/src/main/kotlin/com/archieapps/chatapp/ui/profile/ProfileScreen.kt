@@ -3,21 +3,17 @@ package com.archieapps.chatapp.ui.profile
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,15 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.archieapps.chatapp.R
 import com.archieapps.chatapp.core.media.ImageEdits
@@ -45,29 +38,28 @@ import com.archieapps.chatapp.ui.components.ActionButton
 import com.archieapps.chatapp.ui.components.AppHeader
 import com.archieapps.chatapp.ui.components.Avatar
 import com.archieapps.chatapp.ui.components.ButtonKind
+import com.archieapps.chatapp.ui.components.CardGroup
 import com.archieapps.chatapp.ui.components.EnlargedPhoto
-import com.archieapps.chatapp.ui.components.Icon
+import com.archieapps.chatapp.ui.components.GroupRow
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.LightStatusBarIcons
 import com.archieapps.chatapp.ui.components.LoadingDots
-import com.archieapps.chatapp.ui.components.Overlay
-import com.archieapps.chatapp.ui.components.Photo
 import com.archieapps.chatapp.ui.components.Pressable
+import com.archieapps.chatapp.ui.components.RowIcon
 import com.archieapps.chatapp.ui.components.Screen
+import com.archieapps.chatapp.ui.components.SectionTitle
+import com.archieapps.chatapp.ui.components.Segments
 import com.archieapps.chatapp.ui.components.Spinner
 import com.archieapps.chatapp.ui.components.behindOverlay
-import com.archieapps.chatapp.ui.components.bottomHairline
 import com.archieapps.chatapp.ui.photo.CropEditor
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.ThemeMode
 import com.archieapps.chatapp.ui.theme.textStyle
+import kotlinx.coroutines.launch
 
-private val nameStyle = textStyle(22, FontWeight.Bold, align = TextAlign.Center)
-private val roleStyle = textStyle(14)
-private val noticeStyle = textStyle(14, lineHeight = 20, align = TextAlign.Center)
-private val sectionStyle = textStyle(14, FontWeight.Bold, letterSpacing = 0.5.sp)
-private val optionStyle = textStyle(16)
-private val groupShape = RoundedCornerShape(12.dp)
+private val nameStyle = textStyle(28, FontWeight.Bold, lineHeight = 34, align = TextAlign.Center)
+private val roleStyle = textStyle(16)
+private val noticeStyle = textStyle(16, lineHeight = 22, align = TextAlign.Center)
 
 @Composable
 fun ProfileScreen(viewModel: ProfileViewModel, mode: ThemeMode, onMode: (ThemeMode) -> Unit, onBack: () -> Unit) {
@@ -114,7 +106,7 @@ private fun Profile(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 24.dp, top = 36.dp, end = 24.dp, bottom = 24.dp),
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Pressable(
@@ -142,65 +134,29 @@ private fun Profile(
         )
         if (!state.own) return@Column
         if (state.online) {
-            Column(Modifier.padding(top = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ActionButton(
-                    text = if (user.photoUrl == null) "Adicionar foto" else "Trocar foto",
-                    onClick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+            CardGroup(Modifier.padding(top = 28.dp)) {
+                GroupRow(
+                    if (user.photoUrl == null) "Adicionar foto" else "Trocar foto",
                     enabled = !state.saving,
-                    icon = R.drawable.ic_image_outline,
-                )
+                    onClick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+                ) { RowIcon(R.drawable.ic_camera_outline) }
                 if (user.photoUrl != null) {
-                    ActionButton(
-                        text = "Remover foto",
-                        onClick = viewModel::removePhoto,
-                        kind = ButtonKind.DANGER,
-                        enabled = !state.saving,
-                        icon = R.drawable.ic_trash_outline,
-                    )
+                    GroupRow("Remover foto", destructive = true, enabled = !state.saving, onClick = viewModel::removePhoto) {
+                        RowIcon(R.drawable.ic_trash_outline, destructive = true)
+                    }
                 }
             }
         }
-        ThemePicker(mode, onMode)
+        SectionTitle("Aparência", Modifier.padding(top = 28.dp).fillMaxWidth())
+        Segments(ThemeMode.entries, mode, ThemeMode::label, Role.RadioButton, onSelect = onMode)
         ActionButton(
             text = "Sair",
             onClick = viewModel::logout,
-            modifier = Modifier.padding(top = 24.dp),
+            modifier = Modifier.padding(top = 28.dp),
             kind = ButtonKind.DANGER,
             busy = state.leaving,
             label = "Sair da conta",
             icon = R.drawable.ic_log_out_outline,
         )
-    }
-}
-
-@Composable
-private fun ThemePicker(mode: ThemeMode, onMode: (ThemeMode) -> Unit) {
-    val colors = Theme.colors
-    Column(Modifier.padding(top = 32.dp).fillMaxWidth()) {
-        Label("APARÊNCIA", sectionStyle, colors.mutedForeground, Modifier.padding(bottom = 8.dp).semantics { heading() })
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(colors.card, groupShape)
-                .border(1.dp, colors.border, groupShape)
-                .padding(1.dp)
-                .selectableGroup(),
-        ) {
-            for (option in ThemeMode.entries) {
-                val last = option == ThemeMode.entries.last()
-                Pressable(
-                    onClick = { onMode(option) },
-                    modifier = Modifier.fillMaxWidth(),
-                    decoration = (if (last) Modifier else Modifier.bottomHairline(colors.border)).semantics { selected = option == mode },
-                    role = Role.RadioButton,
-                    pressedAlpha = 0.6f,
-                ) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Label(option.label, optionStyle, colors.foreground, Modifier.weight(1f))
-                        if (option == mode) Icon(R.drawable.ic_checkmark, 22.dp, colors.primary)
-                    }
-                }
-            }
-        }
     }
 }

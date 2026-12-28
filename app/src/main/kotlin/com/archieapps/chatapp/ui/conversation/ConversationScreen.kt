@@ -64,7 +64,6 @@ import com.archieapps.chatapp.ui.components.OverflowMenu
 import com.archieapps.chatapp.ui.components.Pressable
 import com.archieapps.chatapp.ui.components.Spinner
 import com.archieapps.chatapp.ui.components.behindOverlay
-import com.archieapps.chatapp.ui.components.bottomHairline
 import com.archieapps.chatapp.ui.components.newCameraFile
 import com.archieapps.chatapp.ui.components.sharedUri
 import com.archieapps.chatapp.ui.components.vibrateLightly
@@ -74,11 +73,11 @@ import com.archieapps.chatapp.ui.mute.MuteControl
 import com.archieapps.chatapp.ui.photo.PhotoPreview
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
-import kotlinx.coroutines.launch
 import java.io.File
+import kotlinx.coroutines.launch
 
-private val noticeStyle = textStyle(12)
-private val noticeActionStyle = textStyle(12, FontWeight.SemiBold)
+private val noticeStyle = textStyle(14, FontWeight.Medium)
+private val noticeActionStyle = textStyle(14, FontWeight.Bold)
 
 private data class MenuTarget(val messageId: String, val bounds: Rect)
 
@@ -342,23 +341,24 @@ private fun ConversationTop(
         titleLabel = header?.infoLabel ?: "Dados da conversa",
         onTitle = onInfo,
         leading = {
-            Avatar(header?.avatarName.orEmpty(), header?.photoUrl, 32.dp, header?.icon ?: R.drawable.ic_chatbubble_outline)
+            Avatar(header?.avatarName.orEmpty(), header?.photoUrl, 40.dp, header?.icon ?: R.drawable.ic_chatbubble_outline)
         },
+        surface = Theme.colors.card,
     )
     val notice = header?.childMute ?: return
     val colors = Theme.colors
     Pressable(
         onClick = onMute,
         modifier = Modifier.fillMaxWidth(),
-        decoration = Modifier.background(colors.muted).bottomHairline(colors.border),
+        decoration = Modifier.background(colors.muted),
         pressedAlpha = 1f,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(R.drawable.ic_volume_mute, 16.dp, colors.destructive)
+            Icon(R.drawable.ic_volume_mute, 20.dp, colors.destructive)
             Label(notice, noticeStyle, colors.foreground, Modifier.weight(1f))
             Label("Gerenciar", noticeActionStyle, colors.primary)
         }

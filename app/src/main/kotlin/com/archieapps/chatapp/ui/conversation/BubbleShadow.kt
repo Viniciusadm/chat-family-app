@@ -15,7 +15,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private const val OPACITY = 0.18f
+private const val OPACITY = 0.1f
 private const val OUTER_REACH = 3.2f
 private const val INNER_REACH = 0.7f
 private const val DROP = 1f
@@ -74,6 +74,9 @@ class BubbleShadow(density: Float, radius: Float, tailRadius: Float, tailAtEnd: 
 
 @Immutable
 class BubbleShadows(density: Float) {
-    val mine = BubbleShadow(density, BUBBLE_RADIUS, TAIL_RADIUS, tailAtEnd = true)
-    val other = BubbleShadow(density, BUBBLE_RADIUS, TAIL_RADIUS, tailAtEnd = false)
+    private val mine = BubbleShadow(density, BUBBLE_RADIUS, TAIL_RADIUS, tailAtEnd = true)
+    private val other = BubbleShadow(density, BUBBLE_RADIUS, TAIL_RADIUS, tailAtEnd = false)
+    private val plain = BubbleShadow(density, BUBBLE_RADIUS, BUBBLE_RADIUS, tailAtEnd = false)
+
+    fun of(mine: Boolean, tail: Boolean): BubbleShadow = if (!tail) plain else if (mine) this.mine else other
 }

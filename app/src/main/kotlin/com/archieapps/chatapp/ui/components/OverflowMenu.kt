@@ -39,7 +39,7 @@ import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
 
 private val labelStyle = textStyle(16)
-private val menuShape = RoundedCornerShape(16.dp)
+private val menuShape = RoundedCornerShape(20.dp)
 
 class MenuItem(val label: String, @param:DrawableRes val icon: Int, val destructive: Boolean = false, val onClick: () -> Unit)
 
@@ -66,10 +66,10 @@ fun OverflowMenu(visible: Boolean, top: Dp, items: List<MenuItem>, onClose: () -
                     scaleY = scaleX
                 }
                 .shadow(10.dp, menuShape)
-                .background(colors.card, menuShape)
+                .background(colors.muted, menuShape)
                 .width(IntrinsicSize.Max)
                 .widthIn(min = 230.dp)
-                .padding(vertical = 4.dp),
+                .padding(vertical = 8.dp),
         ) {
             items.forEach { item ->
                 MenuRow(item) {
@@ -89,14 +89,14 @@ private fun MenuRow(item: MenuItem, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (pressed) colors.muted else Color.Transparent)
+            .background(if (pressed) colors.border else Color.Transparent)
             .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(item.icon, 20.dp, if (item.destructive) colors.destructive else colors.mutedForeground)
+        Icon(item.icon, 22.dp, if (item.destructive) colors.destructive else colors.mutedForeground)
         CompactFontScale { Label(item.label, labelStyle, if (item.destructive) colors.destructive else colors.foreground) }
     }
 }

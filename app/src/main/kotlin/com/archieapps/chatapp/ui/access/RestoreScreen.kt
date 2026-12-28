@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
@@ -38,10 +38,11 @@ import com.archieapps.chatapp.ui.components.FieldKind
 import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.Messenger
-import com.archieapps.chatapp.ui.components.Pressable
 import com.archieapps.chatapp.ui.components.Screen
+import com.archieapps.chatapp.ui.components.TextButton
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,12 +53,10 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
-private val titleStyle = textStyle(22, FontWeight.SemiBold, align = TextAlign.Center)
-private val messageStyle = textStyle(15, align = TextAlign.Center)
+private val titleStyle = textStyle(26, FontWeight.Bold, lineHeight = 32, align = TextAlign.Center)
+private val messageStyle = textStyle(16, lineHeight = 22, align = TextAlign.Center)
 private val errorStyle = textStyle(14, align = TextAlign.Center)
-private val skipStyle = textStyle(14)
 
 data class RestoreState(val busy: Boolean = false, val error: String? = null)
 
@@ -126,17 +125,17 @@ fun RestoreScreen(viewModel: RestoreViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = Theme.colors
     LaunchedEffect(viewModel) { snapshotFlow { viewModel.password.text }.drop(1).filter { it.isNotEmpty() }.collect { viewModel.clearError() } }
-    Screen(background = colors.muted, padTop = true) {
+    Screen(padTop = true) {
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Box(
-                modifier = Modifier.padding(bottom = 20.dp).size(80.dp).background(colors.primaryTint, CircleShape),
+                modifier = Modifier.padding(bottom = 20.dp).size(88.dp).background(colors.primaryTintStrong, RoundedCornerShape(28.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(R.drawable.ic_lock_closed_outline, 36.dp, colors.primary)
+                Icon(R.drawable.ic_lock_closed_outline, 40.dp, colors.primary)
             }
             Label(
                 "Restaurar conversas",
@@ -154,11 +153,9 @@ fun RestoreScreen(viewModel: RestoreViewModel) {
                 state = viewModel.password,
                 placeholder = "Senha",
                 kind = FieldKind.PASSWORD,
-                modifier = Modifier.widthIn(max = 360.dp),
+                modifier = Modifier.widthIn(max = 400.dp),
                 enabled = !state.busy,
                 autofill = false,
-                verticalPadding = 9.dp,
-                minHeight = 48.dp,
                 onSubmit = viewModel::submit,
             )
             state.error?.let {
@@ -172,19 +169,11 @@ fun RestoreScreen(viewModel: RestoreViewModel) {
             ActionButton(
                 text = "Restaurar",
                 onClick = viewModel::submit,
-                modifier = Modifier.padding(top = 16.dp).widthIn(max = 360.dp),
+                modifier = Modifier.padding(top = 16.dp).widthIn(max = 400.dp),
                 enabled = viewModel.password.text.isNotEmpty(),
                 busy = state.busy,
             )
-            Pressable(
-                onClick = viewModel::skip,
-                modifier = Modifier.padding(top = 16.dp),
-                decoration = Modifier.padding(8.dp),
-                enabled = !state.busy,
-                pressedAlpha = 1f,
-            ) {
-                Label("Esqueci a senha", skipStyle, colors.mutedForeground)
-            }
+            TextButton("Esqueci a senha", viewModel::skip, Modifier.padding(top = 8.dp), enabled = !state.busy)
         }
     }
 }

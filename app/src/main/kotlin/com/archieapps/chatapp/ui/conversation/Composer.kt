@@ -3,7 +3,6 @@ package com.archieapps.chatapp.ui.conversation
 import android.os.SystemClock
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -69,8 +68,10 @@ import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.Overlay
 import com.archieapps.chatapp.ui.components.Pressable
+import com.archieapps.chatapp.ui.theme.SheetShape
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.inWholePixels
+import com.archieapps.chatapp.ui.theme.memberTone
 import com.archieapps.chatapp.ui.theme.textStyle
 import com.archieapps.chatapp.ui.voice.VoiceCapture
 import com.archieapps.chatapp.ui.voice.formatSeconds
@@ -78,15 +79,14 @@ import kotlinx.coroutines.delay
 
 private const val RECORDING_TICK = 250L
 
-private val inputStyle = textStyle(15)
-private val previewTitleStyle = textStyle(12, FontWeight.Bold)
+private val inputStyle = textStyle(16)
+private val previewTitleStyle = textStyle(14, FontWeight.Bold)
 private val previewStyle = textStyle(14)
-private val bannerStyle = textStyle(14, align = TextAlign.Center)
-private val optionStyle = textStyle(14, FontWeight.SemiBold)
-private val timerStyle = textStyle(14, FontWeight.Bold, align = TextAlign.End)
-private val shellShape = RoundedCornerShape(22.dp)
-private val previewShape = RoundedCornerShape(12.dp)
-private val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+private val bannerStyle = textStyle(15, FontWeight.Medium, lineHeight = 20, align = TextAlign.Center)
+private val optionStyle = textStyle(15, FontWeight.Bold)
+private val timerStyle = textStyle(15, FontWeight.Bold, align = TextAlign.End)
+private val shellShape = RoundedCornerShape(24.dp)
+private val previewShape = RoundedCornerShape(16.dp)
 
 @Composable
 fun Composer(
@@ -105,30 +105,29 @@ fun Composer(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(colors.chatInputBg)
-            .drawBehind { drawRect(colors.border, size = Size(size.width, 1f)) }
+            .background(colors.card)
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-            .padding(12.dp),
+            .padding(8.dp),
     ) {
         if (editing != null) {
-            Preview("Editando mensagem", editing.original, colors.accent, "Cancelar edição", onCancelEdit, R.drawable.ic_pencil)
+            Preview("Editando mensagem", editing.original, colors.primary, "Cancelar edição", onCancelEdit, R.drawable.ic_pencil)
         } else if (reply != null) {
-            Preview(reply.senderName, reply.preview, colors.primary, "Cancelar resposta", onCancelReply)
+            Preview(reply.senderName, reply.preview, memberTone(reply.senderName).text, "Cancelar resposta", onCancelReply)
         }
         val recordingSince = capture.startedAt
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
             Box(Modifier.weight(1f)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
                     if (editing == null) {
                         Pressable(
                             onAttach,
-                            Modifier.size(36.dp),
+                            Modifier.size(48.dp),
                             enabled = recordingSince == null,
                             label = "Anexar imagem",
                             pressedAlpha = 0.85f,
                             pressedScale = 0.97f,
                         ) {
-                            Icon(R.drawable.ic_add, 26.dp, colors.mutedForeground)
+                            Icon(R.drawable.ic_add, 28.dp, colors.primary)
                         }
                     }
                     MessageField(draft, editing != null, focus, Modifier.weight(1f))
@@ -155,14 +154,13 @@ private fun MessageField(draft: TextFieldState, editing: Boolean, focus: FocusRe
         decorator = { input ->
             Box(
                 modifier = Modifier
-                    .heightIn(min = 44.dp)
-                    .background(colors.background, shellShape)
-                    .border(1.dp, colors.inputBorder, shellShape)
-                    .padding(horizontal = 17.dp, vertical = 13.dp),
+                    .heightIn(min = 48.dp)
+                    .background(colors.muted, shellShape)
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (draft.text.isEmpty()) {
-                    Label(if (editing) "Edite a mensagem" else "Digite uma mensagem", inputStyle, colors.inputPlaceholder, maxLines = 1)
+                    Label(if (editing) "Edite a mensagem" else "Mensagem", inputStyle, colors.mutedForeground, maxLines = 1)
                 }
                 Box(Modifier.heightIn(max = 120.dp), propagateMinConstraints = true) { input() }
             }
@@ -196,8 +194,8 @@ private fun RecordButton(capture: VoiceCapture, onRecord: () -> Unit) {
                 scaleX = if (pressed) 0.97f else 1f
                 scaleY = scaleX
             }
-            .size(44.dp)
-            .background(colors.primary, CircleShape)
+            .size(48.dp)
+            .background(colors.action, CircleShape)
             .pointerInput(capture) {
                 awaitEachGesture {
                     awaitFirstDown().consume()
@@ -222,7 +220,7 @@ private fun RecordButton(capture: VoiceCapture, onRecord: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(R.drawable.ic_mic, 20.dp, colors.primaryForeground)
+        Icon(R.drawable.ic_mic, 22.dp, colors.actionForeground)
     }
 }
 
@@ -246,7 +244,7 @@ private fun RecordingStatus(since: Long, modifier: Modifier) {
     }
     Row(
         modifier = modifier
-            .background(colors.muted, previewShape)
+            .background(colors.muted, shellShape)
             .pointerInput(Unit) {}
             .padding(horizontal = 16.dp)
             .semantics(mergeDescendants = true) { contentDescription = "Gravando mensagem de voz" },
@@ -264,14 +262,14 @@ private fun RoundButton(@DrawableRes icon: Int, iconSize: Dp, label: String, onC
     val colors = Theme.colors
     Pressable(
         onClick = onClick,
-        decoration = Modifier.size(44.dp).background(colors.primary, CircleShape),
+        decoration = Modifier.size(48.dp).background(if (enabled) colors.action else colors.muted, CircleShape),
         enabled = enabled,
         label = label,
         pressedAlpha = 0.85f,
-        disabledAlpha = 0.5f,
+        disabledAlpha = 1f,
         pressedScale = 0.97f,
     ) {
-        Icon(icon, iconSize, colors.primaryForeground)
+        Icon(icon, iconSize, if (enabled) colors.actionForeground else colors.mutedForeground)
     }
 }
 
@@ -290,10 +288,9 @@ private fun Preview(
             .padding(bottom = 8.dp)
             .fillMaxWidth()
             .clip(previewShape)
-            .background(colors.background)
+            .background(colors.muted)
             .drawBehind { drawRect(accent, size = Size(4.dp.toPx(), size.height)) }
-            .border(1.dp, colors.border, previewShape)
-            .padding(start = 4.dp, top = 1.dp, end = 1.dp, bottom = 1.dp),
+            .padding(start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -313,7 +310,7 @@ private fun Preview(
             modifier = Modifier
                 .padding(end = 4.dp)
                 .size(36.dp)
-                .background(if (pressed) colors.muted else Color.Transparent, CircleShape)
+                .background(if (pressed) colors.card else Color.Transparent, CircleShape)
                 .clickable(interactions, indication = null, role = Role.Button, onClick = onCancel)
                 .semantics { contentDescription = cancelLabel },
             contentAlignment = Alignment.Center,
@@ -329,15 +326,14 @@ fun ReadOnlyBanner(@DrawableRes icon: Int, text: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.muted)
-            .drawBehind { drawRect(colors.border, size = Size(size.width, 1f)) }
+            .background(colors.card)
             .navigationBarsPadding()
             .padding(16.dp)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, 16.dp, colors.mutedForeground)
+        Icon(icon, 20.dp, colors.mutedForeground)
         Label(text, bannerStyle, colors.mutedForeground, Modifier.weight(1f, fill = false))
     }
 }
@@ -350,18 +346,18 @@ fun AttachmentSheet(visible: Boolean, onCamera: () -> Unit, onGallery: () -> Uni
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(colors.background, sheetShape)
+                .background(colors.background, SheetShape)
                 .pointerInput(Unit) {}
                 .navigationBarsPadding()
                 .padding(24.dp),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             val option = Modifier.weight(1f)
-            AttachmentOption(R.drawable.ic_camera, "Câmera", colors.primary, colors.primaryForeground, option) {
+            AttachmentOption(R.drawable.ic_camera, "Câmera", colors.members[0].fill, option) {
                 onClose()
                 onCamera()
             }
-            AttachmentOption(R.drawable.ic_image, "Galeria", colors.accent, colors.accentForeground, option) {
+            AttachmentOption(R.drawable.ic_image, "Galeria", colors.members[1].fill, option) {
                 onClose()
                 onGallery()
             }
@@ -374,14 +370,13 @@ private fun AttachmentOption(
     @DrawableRes icon: Int,
     label: String,
     background: Color,
-    foreground: Color,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
     Pressable(onClick, modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(56.dp).background(background, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(icon, 24.dp, foreground)
+            Box(Modifier.size(68.dp).background(background, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, 28.dp, Color.White)
             }
             Label(label, optionStyle, Theme.colors.foreground)
         }

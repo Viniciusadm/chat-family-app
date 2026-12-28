@@ -3,9 +3,11 @@ package com.archieapps.chatapp.app
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,8 +44,13 @@ import com.archieapps.chatapp.ui.management.ManagementScreen
 import com.archieapps.chatapp.ui.management.ManagementViewModel
 import com.archieapps.chatapp.ui.profile.ProfileScreen
 import com.archieapps.chatapp.ui.profile.ProfileViewModel
+import com.archieapps.chatapp.ui.theme.LocalFamilyColors
 import com.archieapps.chatapp.ui.theme.closeScreen
+import com.archieapps.chatapp.ui.theme.familyColors
 import com.archieapps.chatapp.ui.theme.openScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -131,6 +138,36 @@ fun AppNavigation(app: ChatApplication, opening: ChatTarget?, onOpened: () -> Un
         onOpened()
     }
     if (root is HomeKey) NotificationPermission()
+    val tones = familyTones(container, (session as? SessionState.SignedIn)?.session?.user?.tenantId)
+    CompositionLocalProvider(LocalFamilyColors provides tones) {
+        Screens(app, backStack, requested) { requested = it }
+    }
+}
+
+@Composable
+private fun familyTones(container: AppContainer, tenantId: String?): Map<String, Int> {
+    val tones by produceState(emptyMap<String, Int>(), container, tenantId) {
+        if (tenantId == null) {
+            value = emptyMap()
+            return@produceState
+        }
+        val members = container.data.members
+        members.changes()
+            .map { familyColors(members.members(tenantId).associate { it.user.id to it.user.name }) }
+            .flowOn(Dispatchers.Default)
+            .collect { value = it }
+    }
+    return tones
+}
+
+@Composable
+private fun Screens(
+    app: ChatApplication,
+    backStack: NavBackStack<NavKey>,
+    requested: ConversationKey?,
+    onRequested: (ConversationKey?) -> Unit,
+) {
+    val container = app.container
     NavDisplay(
         backStack = backStack,
         onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
@@ -189,7 +226,7 @@ fun AppNavigation(app: ChatApplication, opening: ChatTarget?, onOpened: () -> Un
                     mute = app.muteControl,
                     messenger = app.messenger,
                     requestedMessage = requested?.takeIf { it.chatId == key.chatId }?.messageId,
-                    onRequestHandled = { requested = null },
+                    onRequestHandled = { onRequested(null) },
                     onInfo = { backStack.open(ConversationInfoKey(key.chatId, it)) },
                     onProfile = { backStack.open(ProfileKey(it)) },
                     onBack = { backStack.close(key) },
@@ -203,7 +240,7 @@ fun AppNavigation(app: ChatApplication, opening: ChatTarget?, onOpened: () -> Un
                     onMember = { backStack.open(ProfileKey(it)) },
                     onChat = { backStack.open(ConversationKey(it)) },
                     onMessage = {
-                        requested = ConversationKey(key.chatId, it)
+                        onRequested(ConversationKey(key.chatId, it))
                         backStack.close(key)
                     },
                     onRemoved = backStack::closeAll,

@@ -3,7 +3,6 @@ package com.archieapps.chatapp.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -28,8 +28,8 @@ import com.archieapps.chatapp.R
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
 
-private val titleStyle = textStyle(20, FontWeight.SemiBold)
-private val titleWithBackStyle = textStyle(18, FontWeight.SemiBold)
+private val titleStyle = textStyle(30, FontWeight.Bold)
+private val titleWithBackStyle = textStyle(20, FontWeight.Bold)
 
 class StatusBarIcons {
     private var lightRequests by mutableIntStateOf(0)
@@ -59,7 +59,7 @@ fun LightStatusBarIcons() {
 class HeaderAction(val label: String, val onClick: () -> Unit, val content: @Composable () -> Unit)
 
 @Composable
-fun HeaderIcon(@DrawableRes id: Int) = Icon(id, 22.dp, Theme.colors.chatHeaderForeground)
+fun HeaderIcon(@DrawableRes id: Int) = Icon(id, 24.dp, Theme.colors.foreground)
 
 @Composable
 fun AppHeader(
@@ -69,21 +69,21 @@ fun AppHeader(
     titleLabel: String = title,
     onTitle: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
+    surface: Color = Theme.colors.background,
 ) {
     val colors = Theme.colors
-    LightStatusBarIcons()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.chatHeader)
+            .background(surface)
             .statusBarsPadding()
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = if (onBack == null) 20.dp else 8.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            Pressable(onBack, Modifier.size(36.dp), label = "Voltar", pressedAlpha = 0.7f) {
-                Icon(R.drawable.ic_chevron_back, 24.dp, colors.chatHeaderForeground)
+            Pressable(onBack, Modifier.size(44.dp), label = "Voltar", pressedAlpha = 0.7f) {
+                Icon(R.drawable.ic_arrow_back, 24.dp, colors.foreground)
             }
         }
         val style = if (onBack == null) titleStyle else titleWithBackStyle
@@ -95,11 +95,11 @@ fun AppHeader(
             }
         }
         if (actions.isEmpty()) {
-            Spacer(Modifier.size(36.dp))
+            Spacer(Modifier.size(44.dp))
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (action in actions) {
-                    Pressable(action.onClick, Modifier.size(36.dp), label = action.label, pressedAlpha = 0.7f) { action.content() }
+                    Pressable(action.onClick, Modifier.size(44.dp), label = action.label, pressedAlpha = 0.7f) { action.content() }
                 }
             }
         }
@@ -108,8 +108,8 @@ fun AppHeader(
 
 @Composable
 private fun HeaderTitle(title: String, style: TextStyle, leading: (@Composable () -> Unit)?, modifier: Modifier) {
-    Row(modifier.heightIn(min = 36.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Row(modifier.heightIn(min = 44.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         leading?.invoke()
-        Label(title, style, Theme.colors.chatHeaderForeground, Modifier.semantics { heading() }, maxLines = 1)
+        Label(title, style, Theme.colors.foreground, Modifier.semantics { heading() }, maxLines = 1)
     }
 }

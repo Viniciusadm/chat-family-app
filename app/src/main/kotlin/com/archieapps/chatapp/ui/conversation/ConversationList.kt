@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -50,12 +50,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.archieapps.chatapp.R
+import com.archieapps.chatapp.ui.components.FamilyBubbles
 import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
+import com.archieapps.chatapp.ui.components.Photo
 import com.archieapps.chatapp.ui.components.Pressable
 import com.archieapps.chatapp.ui.theme.CompactFontScale
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
+import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -64,7 +67,6 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 private const val LONG_PRESS_MILLIS = 400L
 private const val HIGHLIGHT_MILLIS = 1_600L
@@ -76,11 +78,11 @@ private const val VISIBLE_SHARE = 0.35f
 private val ShowJumpOffset = 120.dp
 private val HideJumpOffset = 48.dp
 
-private val separatorStyle = textStyle(12, FontWeight.SemiBold)
-private val badgeStyle = textStyle(12, FontWeight.Bold)
-private val emptyTitleStyle = textStyle(16, FontWeight.SemiBold, align = TextAlign.Center)
-private val emptyStyle = textStyle(14, align = TextAlign.Center)
-private val listPadding = PaddingValues(vertical = 16.dp)
+private val separatorStyle = textStyle(13, FontWeight.Bold)
+private val badgeStyle = textStyle(13, FontWeight.Bold)
+private val emptyTitleStyle = textStyle(22, FontWeight.Bold, align = TextAlign.Center)
+private val emptyStyle = textStyle(16, lineHeight = 22, align = TextAlign.Center)
+private val listPadding = PaddingValues(top = 16.dp, bottom = 12.dp)
 
 private class NewestSeen(var key: String?)
 
@@ -134,17 +136,25 @@ fun BoxScope.ConversationList(
     val shadows = remember(density) { BubbleShadows(density) }
     CompositionLocalProvider(LocalViewConfiguration provides remember(base) { QuickLongPress(base) }) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().scrollIndicator(state),
+            modifier = Modifier.fillMaxSize().scrollIndicator(state, Theme.colors.controlBorder),
             state = state,
             contentPadding = listPadding,
             reverseLayout = true,
-            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom),
+            verticalArrangement = Arrangement.Bottom,
         ) {
             if (rows.isEmpty()) item(key = "empty") { NoMessages(Modifier.fillParentMaxSize()) }
-            items(rows, key = { it.key }, contentType = ::contentType) { row ->
+            itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> contentType(row) }) { index, row ->
                 when (row) {
                     is ConversationRow.Separator -> DaySeparator(row.day, timeline.today)
-                    is ConversationRow.Bubble -> Bubble(row, highlighted == row.key, bubbleWidth, shadows, actions)
+                    is ConversationRow.Bubble -> Bubble(
+                        row = row,
+                        first = !row.follows(rows.getOrNull(index + 1)),
+                        last = !row.follows(rows.getOrNull(index - 1)),
+                        highlighted = highlighted == row.key,
+                        maxWidth = bubbleWidth,
+                        shadows = shadows,
+                        actions = actions,
+                    )
                 }
             }
         }
@@ -152,6 +162,9 @@ fun BoxScope.ConversationList(
     DayBadge(state, rows, timeline.today)
     JumpToLatest(state) { scope.launch { state.animateScrollToItem(0) } }
 }
+
+private fun ConversationRow.Bubble.follows(neighbor: ConversationRow?): Boolean =
+    neighbor is ConversationRow.Bubble && neighbor.senderId == senderId
 
 private fun contentType(row: ConversationRow): Any = when (row) {
     is ConversationRow.Separator -> 0
@@ -188,13 +201,13 @@ private fun LazyListState.distanceToCenter(index: Int): Float? {
 @Composable
 private fun DaySeparator(day: LocalDate, today: LocalDate) {
     val colors = Theme.colors
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.weight(1f).height(1.dp).background(colors.border))
-        Label(remember(day, today) { dayLabel(day, today) }, separatorStyle, colors.timestamp)
-        Box(Modifier.weight(1f).height(1.dp).background(colors.border))
+    Box(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp), Alignment.Center) {
+        Label(
+            remember(day, today) { dayLabel(day, today) },
+            separatorStyle,
+            colors.mutedForeground,
+            Modifier.background(colors.muted, CircleShape).padding(horizontal = 14.dp, vertical = 5.dp),
+        )
     }
 }
 
@@ -206,7 +219,7 @@ private fun NoMessages(modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
-        Icon(R.drawable.ic_chatbubbles_outline, 40.dp, colors.mutedForeground)
+        FamilyBubbles(outline = colors.chatBg)
         Label("Nenhuma mensagem ainda", emptyTitleStyle, colors.foreground)
         Label("Envie a primeira mensagem para começar a conversa.", emptyStyle, colors.mutedForeground)
     }
@@ -251,13 +264,13 @@ private fun BoxScope.DayBadge(state: LazyListState, rows: List<ConversationRow>,
         Label(
             text = remember(label, today) { dayLabel(label, today) },
             style = badgeStyle,
-            color = colors.chatHeaderForeground,
+            color = colors.actionForeground,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 8.dp)
                 .graphicsLayer { alpha = opacity.value }
-                .background(colors.chatHeader, CircleShape)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .background(colors.action, CircleShape)
+                .padding(horizontal = 14.dp, vertical = 6.dp)
                 .clearAndSetSemantics {},
         )
     }
@@ -293,16 +306,16 @@ private fun BoxScope.JumpToLatest(state: LazyListState, onClick: () -> Unit) {
     Pressable(
         onClick = onClick,
         modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        decoration = Modifier.size(44.dp).shadow(4.dp, CircleShape).background(colors.primary, CircleShape),
+        decoration = Modifier.size(44.dp).shadow(4.dp, CircleShape).background(colors.action, CircleShape),
         label = "Voltar para mensagens atuais",
         pressedAlpha = 0.85f,
     ) {
-        Icon(R.drawable.ic_chevron_down, 24.dp, colors.primaryForeground)
+        Icon(R.drawable.ic_chevron_down, 24.dp, colors.actionForeground)
     }
 }
 
 @Composable
-private fun Modifier.scrollIndicator(state: LazyListState): Modifier {
+private fun Modifier.scrollIndicator(state: LazyListState, color: Color): Modifier {
     val opacity = remember { Animatable(0f) }
     LaunchedEffect(state) {
         snapshotFlow { state.isScrollInProgress }.collectLatest { scrolling ->
@@ -326,11 +339,12 @@ private fun Modifier.scrollIndicator(state: LazyListState): Modifier {
         val progress = (first.index + state.firstVisibleItemScrollOffset.toFloat() / maxOf(1, first.size)) /
             (info.totalItemsCount - visible.size)
         val width = 4.dp.toPx()
-        drawRect(
-            color = Color(1f, 1f, 1f, 0.365f),
+        drawRoundRect(
+            color = color,
             topLeft = Offset(size.width - width, (size.height - thumb) * (1 - progress.coerceIn(0f, 1f))),
             size = Size(width, thumb),
-            alpha = opacity.value,
+            cornerRadius = CornerRadius(width / 2),
+            alpha = opacity.value * 0.6f,
         )
     }
 }

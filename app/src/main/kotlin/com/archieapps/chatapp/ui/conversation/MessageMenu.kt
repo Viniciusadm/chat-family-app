@@ -6,7 +6,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -56,18 +55,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import com.archieapps.chatapp.R
 import com.archieapps.chatapp.data.Reaction
 import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.Overlay
 import com.archieapps.chatapp.ui.components.vibrateLightly
+import com.archieapps.chatapp.ui.theme.CardShape
 import com.archieapps.chatapp.ui.theme.CompactFontScale
 import com.archieapps.chatapp.ui.theme.EaseInOut
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 
 private val quickEmojis = listOf(
     "👍" to "joinha",
@@ -78,21 +80,20 @@ private val quickEmojis = listOf(
     "🙏" to "mãos juntas",
 )
 
-private val MenuWidth = 280.dp
-private val RowHeight = 56.dp
+private val MenuWidth = 312.dp
+private val RowHeight = 60.dp
 private val Gap = 8.dp
 
 private val emojiStyle = textStyle(26)
-private val actionStyle = textStyle(11, FontWeight.Medium, align = TextAlign.Center)
-private val dialogTitleStyle = textStyle(18, FontWeight.Bold, align = TextAlign.Center)
+private val actionStyle = textStyle(12, FontWeight.SemiBold, align = TextAlign.Center)
+private val dialogTitleStyle = textStyle(22, FontWeight.Bold, align = TextAlign.Center)
 private val barEmojiStyle = textStyle(22)
-private val barCountStyle = textStyle(12, FontWeight.SemiBold)
+private val barCountStyle = textStyle(14, FontWeight.Bold)
 private val entryEmojiStyle = textStyle(20)
-private val entryNameStyle = textStyle(15, FontWeight.Medium)
-private val removeStyle = textStyle(12, FontWeight.Medium)
-private val actionsShape = RoundedCornerShape(16.dp)
+private val entryNameStyle = textStyle(16, FontWeight.SemiBold)
+private val removeStyle = textStyle(13, FontWeight.Bold)
+private val actionsShape = RoundedCornerShape(20.dp)
 private val actionShape = RoundedCornerShape(12.dp)
-private val dialogShape = RoundedCornerShape(20.dp)
 private val removeShape = RoundedCornerShape(8.dp)
 
 private class MenuAction(val label: String, @param:DrawableRes val icon: Int, val destructive: Boolean = false, val onClick: () -> Unit)
@@ -155,6 +156,8 @@ fun MessageMenu(row: ConversationRow.Bubble, bounds: Rect, actions: BubbleAction
         Box(
             Modifier
                 .fillMaxSize()
+                .graphicsLayer { alpha = opacity.value }
+                .background(colors.modalBackdrop)
                 .clickable(interactionSource = null, indication = null, onClick = onClose)
                 .semantics { contentDescription = "Fechar menu da mensagem" },
         )
@@ -175,9 +178,8 @@ fun MessageMenu(row: ConversationRow.Bubble, bounds: Rect, actions: BubbleAction
                     .height(RowHeight)
                     .shadow(8.dp, CircleShape)
                     .background(colors.card, CircleShape)
-                    .border(1.dp, colors.border, CircleShape)
                     .padding(horizontal = 9.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 for ((emoji, name) in quickEmojis) {
@@ -187,7 +189,7 @@ fun MessageMenu(row: ConversationRow.Bubble, bounds: Rect, actions: BubbleAction
                             onEmoji(emoji)
                         },
                         label = "Reagir com $name",
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(46.dp),
                         shape = CircleShape,
                     ) {
                         CompactFontScale { Label(emoji, emojiStyle, colors.foreground, Modifier.clearAndSetSemantics {}, maxLines = 1) }
@@ -207,7 +209,6 @@ private fun MenuActions(items: List<MenuAction>, onClose: () -> Unit) {
             .fillMaxWidth()
             .shadow(6.dp, actionsShape)
             .background(colors.card, actionsShape)
-            .border(1.dp, colors.border, actionsShape)
             .padding(horizontal = 9.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -222,13 +223,13 @@ private fun MenuActions(items: List<MenuAction>, onClose: () -> Unit) {
                 shape = actionShape,
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     val color = if (item.destructive) colors.destructive else colors.foreground
-                    Icon(item.icon, 20.dp, color)
-                    CompactFontScale { Label(item.label, actionStyle, color, Modifier.clearAndSetSemantics {}) }
+                    Icon(item.icon, 22.dp, color)
+                    CompactFontScale { Label(item.label, actionStyle, color, Modifier.clearAndSetSemantics {}, maxLines = 1) }
                 }
             }
         }
@@ -255,8 +256,8 @@ fun ReactionsDialog(
                 .padding(32.dp)
                 .widthIn(max = 320.dp)
                 .fillMaxWidth()
-                .shadow(10.dp, dialogShape)
-                .background(colors.card, dialogShape)
+                .shadow(10.dp, CardShape)
+                .background(colors.card, CardShape)
                 .pointerInput(Unit) {}
                 .padding(20.dp),
         ) {
@@ -268,10 +269,8 @@ fun ReactionsDialog(
                 Modifier.fillMaxWidth().padding(bottom = 16.dp).semantics { heading() },
             )
             ReactionTotals(shown.chips.sortedByDescending { it.count })
-            Box(Modifier.fillMaxWidth().padding(bottom = 20.dp).height(1.dp).background(colors.border))
             Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
-                entries.forEachIndexed { index, entry ->
-                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+                entries.forEach { entry ->
                     ReactionEntry(entry, if (entry === own) "Você" else nameOf(entry.userId), entry === own) {
                         onRemove(shown.messageId)
                         onClose()

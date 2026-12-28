@@ -11,6 +11,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -70,6 +71,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.archieapps.chatapp.R
 import com.archieapps.chatapp.core.time.formatViewerTimestamp
 import com.archieapps.chatapp.core.time.toLocalTime
@@ -78,17 +80,17 @@ import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.LightStatusBarIcons
 import com.archieapps.chatapp.ui.components.LocalPhoto
 import com.archieapps.chatapp.ui.components.Overlay
-import com.archieapps.chatapp.ui.components.Spinner
 import com.archieapps.chatapp.ui.components.Pressable
+import com.archieapps.chatapp.ui.components.Spinner
 import com.archieapps.chatapp.ui.components.photoClip
 import com.archieapps.chatapp.ui.components.shareFile
 import com.archieapps.chatapp.ui.home.ChatRowState
 import com.archieapps.chatapp.ui.theme.CompactFontScale
 import com.archieapps.chatapp.ui.theme.inWholePixels
 import com.archieapps.chatapp.ui.theme.textStyle
-import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 private const val CHROME_MILLIS = 160
 private const val VIEWER_SIDE = 2_048
@@ -97,7 +99,7 @@ private val nameStyle = textStyle(16, FontWeight.SemiBold)
 private val dateStyle = textStyle(12)
 private val replyStyle = textStyle(16)
 private val menuStyle = textStyle(16)
-private val sendColor = Color(0xFF1F8F5F)
+private val sendColor = Color(0xFF1F7D50)
 private val dangerColor = Color(0xFFFF6B6B)
 private val replyShape = RoundedCornerShape(28.dp)
 private val menuShape = RoundedCornerShape(12.dp)

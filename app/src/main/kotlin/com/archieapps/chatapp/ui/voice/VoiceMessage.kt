@@ -1,7 +1,6 @@
 package com.archieapps.chatapp.ui.voice
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
@@ -30,9 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,6 +48,7 @@ import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.Pressable
 import com.archieapps.chatapp.ui.components.Spinner
+import com.archieapps.chatapp.ui.home.description
 import com.archieapps.chatapp.ui.theme.CompactFontScale
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
@@ -56,8 +56,8 @@ import kotlin.math.roundToInt
 
 private const val STEP_MILLIS = 5_000
 
-private val rateStyle = textStyle(11, FontWeight.SemiBold)
-private val timeStyle = textStyle(11)
+private val rateStyle = textStyle(13, FontWeight.Bold)
+private val timeStyle = textStyle(12)
 private val rateShape = RoundedCornerShape(12.dp)
 
 fun formatSeconds(seconds: Double): String {
@@ -68,6 +68,10 @@ fun formatSeconds(seconds: Double): String {
 @Composable
 fun VoiceMessage(messageId: String, seconds: Double, mine: Boolean, player: VoicePlayer, modifier: Modifier = Modifier) {
     val colors = Theme.colors
+    val foreground = if (mine) colors.bubbleSelfForeground else colors.bubbleOtherForeground
+    val quiet = if (mine) colors.bubbleSelfMuted else colors.timestamp
+    val button = if (mine) colors.bubbleSelfForeground else colors.action
+    val symbol = if (mine) colors.bubbleSelf else colors.actionForeground
     val playing by remember(messageId, player) { derivedStateOf { player.playingId == messageId } }
     val loading by remember(messageId, player) { derivedStateOf { player.loadingId == messageId } }
     val duration = player.duration(messageId) ?: (seconds * 1_000).toInt()
@@ -84,28 +88,29 @@ fun VoiceMessage(messageId: String, seconds: Double, mine: Boolean, player: Voic
     Row(modifier.width(240.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Pressable(
             onClick = { player.toggle(messageId) },
-            decoration = Modifier.size(42.dp).background(if (mine) colors.primaryTintStrong else colors.muted, CircleShape),
+            decoration = Modifier.size(44.dp).background(button, CircleShape),
             enabled = !loading,
             label = if (loading) "Carregando áudio" else if (playing) "Pausar áudio" else "Reproduzir áudio",
             pressedAlpha = 1f,
             disabledAlpha = 0.7f,
         ) {
             when {
-                loading -> Spinner(colors.primary)
-                playing -> Icon(R.drawable.ic_pause, 20.dp, colors.primary)
-                else -> Icon(R.drawable.ic_play, 20.dp, colors.primary, Modifier.offset(x = 1.dp))
+                loading -> Spinner(symbol)
+                playing -> Icon(R.drawable.ic_pause, 22.dp, symbol)
+                else -> Icon(R.drawable.ic_play, 22.dp, symbol, Modifier.offset(x = 1.dp))
             }
         }
         Pressable(
             onClick = player::changeRate,
-            decoration = Modifier.widthIn(min = 34.dp).background(colors.progressTrack, rateShape).padding(horizontal = 8.dp, vertical = 4.dp),
+            decoration = Modifier.widthIn(min = 34.dp).background(if (mine) colors.bubbleSelfInset else colors.bubbleOtherInset, rateShape).padding(horizontal = 8.dp, vertical = 4.dp),
             label = "Velocidade ${player.rate.toString().replace('.', ',')}x",
             pressedAlpha = 1f,
         ) {
-            CompactFontScale { Label("${player.rate}x", rateStyle, colors.timestamp) }
+            CompactFontScale { Label("${player.rate.toString().removeSuffix(".0").replace('.', ',')}x", rateStyle, foreground) }
         }
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             VoiceTrack(
+                color = if (mine) foreground else colors.primary,
                 progress = progress,
                 description = { "${formatSeconds(player.position(messageId) / 1_000.0)} de ${formatSeconds(duration / 1_000.0)}" },
                 onDrag = { dragged = it },
@@ -115,20 +120,20 @@ fun VoiceMessage(messageId: String, seconds: Double, mine: Boolean, player: Voic
                 },
                 onStep = { player.seek(messageId, (player.position(messageId) + it).coerceIn(0, duration)) },
             )
-            Label(time, timeStyle, colors.timestamp)
+            Label(time, timeStyle, quiet)
         }
     }
 }
 
 @Composable
 private fun VoiceTrack(
+    color: Color,
     progress: () -> Float,
     description: () -> String,
     onDrag: (Float?) -> Unit,
     onSeek: (Float) -> Unit,
     onStep: (Int) -> Unit,
 ) {
-    val colors = Theme.colors
     val drag by rememberUpdatedState(onDrag)
     val seek by rememberUpdatedState(onSeek)
     Box(
@@ -148,9 +153,9 @@ private fun VoiceTrack(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(CircleShape)
-                .background(colors.border)
+                .background(color.copy(alpha = 0.3f))
                 .drawBehind {
-                    drawRoundRect(colors.audioProgress, size = Size(size.width * progress(), size.height), cornerRadius = CornerRadius(size.height / 2))
+                    drawRoundRect(color, size = Size(size.width * progress(), size.height), cornerRadius = CornerRadius(size.height / 2))
                 },
         )
         Box(
@@ -162,9 +167,7 @@ private fun VoiceTrack(
                     }
                 }
                 .size(14.dp)
-                .shadow(2.dp, CircleShape)
-                .background(colors.audioProgress, CircleShape)
-                .border(2.dp, colors.background, CircleShape),
+                .background(color, CircleShape),
         )
     }
 }

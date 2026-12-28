@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.archieapps.chatapp.R
 import com.archieapps.chatapp.data.keys.BackupProgress
@@ -36,20 +37,19 @@ import com.archieapps.chatapp.ui.components.AppHeader
 import com.archieapps.chatapp.ui.components.ButtonKind
 import com.archieapps.chatapp.ui.components.Field
 import com.archieapps.chatapp.ui.components.FieldKind
-import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
-import com.archieapps.chatapp.ui.components.Pressable
+import com.archieapps.chatapp.ui.components.RowIcon
 import com.archieapps.chatapp.ui.components.Screen
 import com.archieapps.chatapp.ui.components.Spinner
+import com.archieapps.chatapp.ui.theme.CardShape
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
 
-private val statusStyle = textStyle(15, FontWeight.SemiBold)
-private val bodyStyle = textStyle(14, lineHeight = 20)
-private val centeredTextStyle = textStyle(14, lineHeight = 20, align = TextAlign.Center)
-private val hintStyle = textStyle(12, lineHeight = 16)
+private val statusStyle = textStyle(18, FontWeight.Bold, lineHeight = 24)
+private val bodyStyle = textStyle(16, lineHeight = 23)
+private val centeredTextStyle = textStyle(16, lineHeight = 22, align = TextAlign.Center)
+private val hintStyle = textStyle(14, lineHeight = 19)
 private val smallStyle = textStyle(14)
-private val statusShape = RoundedCornerShape(12.dp)
 
 @Composable
 fun EncryptionScreen(viewModel: EncryptionViewModel, onBack: () -> Unit) {
@@ -63,7 +63,7 @@ fun EncryptionScreen(viewModel: EncryptionViewModel, onBack: () -> Unit) {
             Progress(progress)
         } else {
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 16.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp),
             ) {
                 Status(backup)
                 Label(
@@ -71,7 +71,7 @@ fun EncryptionScreen(viewModel: EncryptionViewModel, onBack: () -> Unit) {
                         "nem as chaves abertas. Se esquecer, conversas antigas não poderão ser restauradas em outros aparelhos.",
                     bodyStyle,
                     Theme.colors.mutedForeground,
-                    Modifier.padding(bottom = 24.dp),
+                    Modifier.padding(start = 4.dp, end = 4.dp, bottom = 24.dp),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (state.form == PasswordForm.NONE) Actions(viewModel, backup, state.busy) else Form(viewModel, state)
@@ -98,12 +98,12 @@ private fun Status(backup: BackupState) {
         modifier = Modifier
             .padding(bottom = 16.dp)
             .fillMaxWidth()
-            .background(colors.muted, statusShape)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .background(colors.card, CardShape)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, 22.dp, if (backup.hasPassword && backup.unlocked) colors.primary else colors.mutedForeground)
+        RowIcon(icon)
         Label(text, statusStyle, colors.foreground, Modifier.weight(1f, fill = false))
     }
 }
@@ -115,15 +115,14 @@ private fun Actions(viewModel: EncryptionViewModel, backup: BackupState, busy: B
         return
     }
     if (backup.unlocked) {
-        ActionButton("Bloquear agora", viewModel::lock, kind = ButtonKind.OUTLINE, weight = FontWeight.SemiBold)
+        ActionButton("Bloquear agora", viewModel::lock, kind = ButtonKind.TONAL)
     } else {
         ActionButton("Desbloquear nesta sessão", { viewModel.show(PasswordForm.UNLOCK) })
     }
     ActionButton(
         "Alterar senha",
         { viewModel.show(PasswordForm.CHANGE) },
-        kind = ButtonKind.OUTLINE,
-        weight = FontWeight.SemiBold,
+        kind = ButtonKind.TONAL,
         enabled = !busy,
     )
     ActionButton("Desativar senha", viewModel::disable, kind = ButtonKind.DANGER, enabled = !busy)
@@ -150,15 +149,7 @@ private fun Form(viewModel: EncryptionViewModel, state: EncryptionState) {
         else -> "Desbloquear"
     }
     ActionButton(action, viewModel::submit, busy = state.busy)
-    Pressable(
-        onClick = { viewModel.show(PasswordForm.NONE) },
-        modifier = Modifier.fillMaxWidth(),
-        decoration = Modifier.padding(vertical = 12.dp),
-        enabled = !state.busy,
-        pressedAlpha = 1f,
-    ) {
-        Label("Cancelar", smallStyle, colors.mutedForeground)
-    }
+    ActionButton("Cancelar", { viewModel.show(PasswordForm.NONE) }, kind = ButtonKind.TONAL, enabled = !state.busy)
 }
 
 @Composable
@@ -168,15 +159,13 @@ private fun PasswordField(field: TextFieldState, placeholder: String, busy: Bool
     kind = FieldKind.PASSWORD,
     enabled = !busy,
     autofill = false,
-    verticalPadding = 9.dp,
-    minHeight = 48.dp,
 )
 
 @Composable
 private fun Progress(progress: BackupProgress) {
     val colors = Theme.colors
     val (title, counts) = when (progress) {
-        BackupProgress.Deriving -> "Derivando chave..." to null
+        BackupProgress.Deriving -> "Preparando sua senha..." to null
         is BackupProgress.Saving -> "Salvando backup das conversas..." to (progress.done to progress.total)
         is BackupProgress.Restoring -> "Restaurando conversas..." to (progress.done to progress.total)
     }

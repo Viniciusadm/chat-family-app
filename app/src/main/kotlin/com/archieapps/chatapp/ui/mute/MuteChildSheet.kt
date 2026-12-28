@@ -2,18 +2,15 @@ package com.archieapps.chatapp.ui.mute
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +24,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.archieapps.chatapp.R
 import com.archieapps.chatapp.core.time.toLocalTime
@@ -37,31 +35,29 @@ import com.archieapps.chatapp.data.members.findGeneralMute
 import com.archieapps.chatapp.data.members.formatMuteUntil
 import com.archieapps.chatapp.data.members.nextExpiry
 import com.archieapps.chatapp.data.sync.SyncEngine
-import com.archieapps.chatapp.ui.theme.CompactFontScale
+import com.archieapps.chatapp.ui.components.ActionButton
+import com.archieapps.chatapp.ui.components.ButtonKind
 import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.Messenger
 import com.archieapps.chatapp.ui.components.Overlay
-import com.archieapps.chatapp.ui.components.Pressable
-import com.archieapps.chatapp.ui.components.Spinner
+import com.archieapps.chatapp.ui.theme.CardShape
+import com.archieapps.chatapp.ui.theme.SheetShape
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.io.IOException
 
-private val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-private val optionShape = RoundedCornerShape(16.dp)
-private val titleStyle = textStyle(18, FontWeight.SemiBold)
-private val subtitleStyle = textStyle(14)
+private val titleStyle = textStyle(22, FontWeight.Bold)
+private val subtitleStyle = textStyle(16, lineHeight = 22)
 private val optionStyle = textStyle(16, FontWeight.SemiBold)
-private val metaStyle = textStyle(12)
-private val activeMetaStyle = textStyle(12, FontWeight.SemiBold)
-private val buttonStyle = textStyle(14, FontWeight.SemiBold)
+private val metaStyle = textStyle(14)
+private val activeMetaStyle = textStyle(14, FontWeight.SemiBold)
 
 class MuteControl(private val sync: SyncEngine, private val messenger: Messenger, private val scope: CoroutineScope) {
     private val working = MutableStateFlow<MuteScope?>(null)
@@ -113,7 +109,7 @@ fun MuteChildSheet(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(colors.background, sheetShape)
+                .background(colors.background, SheetShape)
                 .pointerInput(Unit) {}
                 .navigationBarsPadding()
                 .padding(24.dp),
@@ -182,15 +178,15 @@ private fun MuteOption(
     val colors = Theme.colors
     val active = activeUntil != null
     Column(
-        modifier = Modifier.fillMaxWidth().background(colors.muted, optionShape).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().background(colors.card, CardShape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                modifier = Modifier.size(40.dp).background(if (active) colors.destructive else colors.primaryTint, CircleShape),
+                modifier = Modifier.size(44.dp).background(if (active) colors.danger else colors.primaryTintStrong, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, 20.dp, if (active) colors.destructiveForeground else colors.primary)
+                Icon(icon, 22.dp, if (active) colors.dangerForeground else colors.primary)
             }
             Column(Modifier.weight(1f)) {
                 Label(title, optionStyle, colors.foreground)
@@ -204,32 +200,23 @@ private fun MuteOption(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (active) {
-                MuteButton("Cancelar", "Cancelar silêncio: $title", enabled, onUnmute, Modifier.weight(1f), outline = true)
-                MuteButton("Renovar 1h", "Renovar silêncio por 1 hora: $title", enabled, onMute, Modifier.weight(1f), busy = busy)
-            } else {
-                MuteButton("Silenciar por 1h", "Silenciar por 1 hora: $title", enabled, onMute, Modifier.weight(1f), busy = busy)
+                ActionButton(
+                    "Cancelar silêncio",
+                    onUnmute,
+                    Modifier.weight(1f),
+                    kind = ButtonKind.TONAL,
+                    enabled = enabled,
+                    label = "Cancelar silêncio: $title",
+                )
             }
-        }
-    }
-}
-
-@Composable
-private fun MuteButton(
-    text: String,
-    label: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier,
-    outline: Boolean = false,
-    busy: Boolean = false,
-) {
-    val colors = Theme.colors
-    val surface = if (outline) Modifier.border(1.dp, colors.controlBorder, CircleShape) else Modifier.background(colors.primary, CircleShape)
-    Pressable(onClick, modifier, surface.heightIn(min = 44.dp), enabled = enabled, label = label, pressedAlpha = 0.75f) {
-        if (busy) {
-            Spinner(colors.primaryForeground)
-        } else {
-            CompactFontScale { Label(text, buttonStyle, if (outline) colors.foreground else colors.primaryForeground) }
+            ActionButton(
+                text = if (active) "Renovar 1h" else "Silenciar por 1h",
+                onClick = onMute,
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+                busy = busy,
+                label = if (active) "Renovar silêncio por 1 hora: $title" else "Silenciar por 1 hora: $title",
+            )
         }
     }
 }

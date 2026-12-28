@@ -1,18 +1,15 @@
 package com.archieapps.chatapp.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -24,14 +21,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.archieapps.chatapp.R
 import com.archieapps.chatapp.data.UserRole
 import com.archieapps.chatapp.ui.components.AppHeader
 import com.archieapps.chatapp.ui.components.Avatar
+import com.archieapps.chatapp.ui.components.FamilyBubbles
 import com.archieapps.chatapp.ui.components.HeaderAction
 import com.archieapps.chatapp.ui.components.HeaderIcon
-import com.archieapps.chatapp.ui.components.Icon
 import com.archieapps.chatapp.ui.components.Label
 import com.archieapps.chatapp.ui.components.PullToRefresh
 import com.archieapps.chatapp.ui.components.Screen
@@ -39,10 +37,10 @@ import com.archieapps.chatapp.ui.components.Spinner
 import com.archieapps.chatapp.ui.theme.Theme
 import com.archieapps.chatapp.ui.theme.textStyle
 
-private val emptyTitleStyle = textStyle(20, FontWeight.SemiBold, align = TextAlign.Center)
-private val noticeTitleStyle = textStyle(16, FontWeight.SemiBold, align = TextAlign.Center)
-private val noticeStyle = textStyle(14, lineHeight = 20, align = TextAlign.Center)
-private val listPadding = PaddingValues(bottom = 24.dp)
+private val emptyTitleStyle = textStyle(24, FontWeight.Bold, lineHeight = 30, align = TextAlign.Center)
+private val noticeTitleStyle = textStyle(18, FontWeight.Bold, align = TextAlign.Center)
+private val noticeStyle = textStyle(16, lineHeight = 22, align = TextAlign.Center)
+private val listPadding = PaddingValues(top = 4.dp, bottom = 24.dp)
 
 @Composable
 fun HomeScreen(
@@ -60,7 +58,7 @@ fun HomeScreen(
         AppHeader(
             title = "Conversas",
             actions = buildList {
-                add(HeaderAction("Perfil", onProfile) { Avatar(user.name, user.photoUrl, 30.dp) })
+                add(HeaderAction("Perfil", onProfile) { Avatar(user.name, user.photoUrl, 36.dp) })
                 if (user.role == UserRole.ADULT) {
                     add(HeaderAction("Gerenciamento", onManagement) { HeaderIcon(R.drawable.ic_settings_outline) })
                 }
@@ -136,21 +134,13 @@ private fun NoChats(modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .padding(bottom = 24.dp)
-                .size(96.dp)
-                .background(colors.primaryTintStrong, RoundedCornerShape(24.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(R.drawable.ic_chatbubbles_outline, 44.dp, colors.primary)
-        }
+        FamilyBubbles(Modifier.padding(bottom = 8.dp))
         Label("Nenhuma conversa por aqui", emptyTitleStyle, colors.foreground)
         Label(
             "Quando alguém iniciar um chat, ele aparecerá nesta lista.",
             noticeStyle,
             colors.mutedForeground,
-            Modifier.padding(top = 12.dp).widthIn(max = 280.dp),
+            Modifier.padding(top = 8.dp).widthIn(max = 280.dp),
         )
     }
 }
