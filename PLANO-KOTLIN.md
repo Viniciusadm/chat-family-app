@@ -4,7 +4,7 @@ Data: 27/12/2026. Arquivo local, não rastreado. Não incluir em commits.
 
 ## Objetivo
 
-Reescrever o app em Kotlin, em `chatfamily/`, idêntico para quem usa, mas menor, mais rápido, com build melhor e sem os bugs encontrados.
+Reescrever o app em Kotlin, idêntico para quem usa, mas menor, mais rápido, com build melhor e sem os bugs encontrados.
 
 ## Decisões
 
@@ -104,7 +104,7 @@ com.archieapps.chatapp
 
 Condições: 4 conversas, uma com 2.007 mensagens, 6 imagens. Em 120 Hz cada quadro tem 8,3 ms. A rolagem é a parte em que o Android só acusou 0,81% de quadros atrasados, então a meta é baixar mediana e p90, não esse percentual.
 
-Referência em `referencia-expo/` (ignorada pelo Git): telas, vídeos, APK de medição e scripts dos dados de teste. Para repetir: `chatfamily/tools/medir.sh` e `chatfamily/tools/resumir.py`.
+Referência em `referencia-expo/` (ignorada pelo Git): telas, vídeos, APK de medição e scripts dos dados de teste. Para repetir: `tools/medir.sh` e `tools/resumir.py`.
 
 ## Fase 1: núcleo de dados e criptografia (código feito em 27/12/2026)
 
@@ -147,7 +147,7 @@ Ficaram para as fases que usam: exportação, tamanho de mídia formatado, grupo
 
 Concluída em 27/12/2026, sem commit. 54 testes passam. Pushes reais (texto, texto longo e áudio) chegaram ao A55 por um app receptor temporário, já removido.
 
-- Firebase: projeto `chat-85983`, que já tinha o app `com.archieapps.chatapp`. Conta de serviço em `~/.config/chat-family/firebase-service-account.json` e `google-services.json` em `chatfamily/app/`, ambos fora do Git. No servidor, copiar a conta de serviço e definir `FIREBASE_SERVICE_ACCOUNT`.
+- Firebase: projeto `chat-85983`, que já tinha o app `com.archieapps.chatapp`. Conta de serviço em `~/.config/chat-family/firebase-service-account.json` e `google-services.json` em `app/`, ambos fora do Git. No servidor, copiar a conta de serviço e definir `FIREBASE_SERVICE_ACCOUNT`.
 - Dados do push: `chatId`, `tenantId`, `messageId`, `senderId`, `type` e, em texto que caiba, `ciphertext` e `iv`.
 - Excluir criança: `DELETE /members/{id}?delete_chats=true` apaga todas as conversas diretas dela, inclusive com outros membros, e os arquivos em disco. Grupos ficam.
 - WebSocket: só `Authorization: Bearer`. O app Expo atual não recebe mais tempo real com esta API.
@@ -209,7 +209,7 @@ Concluída sem commit. No PC passam 100 testes, incluindo o de ponta a ponta com
 
 - Capturas comparadas com o Expo no A55: login, convite, código da criança, espera, restauração, lista, busca, perfil, alerta e criptografia, com desvio de 1 a 2 px. O que não foi comparado em cada tema ou na fonte de 150% usa os mesmos componentes.
 - O React Native arredonda a letra para cima em pixels, não segue a curva de fonte do Android 14 na entrelinha e aplica a opacidade elemento a elemento. O app novo faz o mesmo (`Type.kt` e `Basics.kt`).
-- Os ícones são gerados das fontes originais por `chatfamily/tools/icones.py`. Os que só aparecem nas fases 5 a 7 já estão prontos, e o release descarta os não usados.
+- Os ícones são gerados das fontes originais por `tools/icones.py`. Os que só aparecem nas fases 5 a 7 já estão prontos, e o release descarta os não usados.
 - Chaves novas entram no backup enquanto ele está desbloqueado. Se a troca de senha falhar no meio, as cópias voltam para a senha antiga.
 - A restauração só é oferecida quando há backup de uma conversa sem chave no aparelho. No Expo ela reaparecia a cada abertura.
 - Conversa e Gerenciamento são telas provisórias até as fases 5 e 7. A provisória do Gerenciamento só leva à criptografia.
@@ -369,8 +369,8 @@ Concluída em 27/12/2026, sem commit. No PC passam 147 testes, um deles com a AP
 - [x] Revisar o APK e remover o que não for usado.
 - [x] Comparar todas as telas com o Expo e percorrer o app como adulto e como criança, online e offline.
 - [ ] Você aprovar a paridade.
-- [ ] Remover o Expo do repositório: `app/`, `components/`, `hooks/`, `lib/`, `src/`, `context/`, `theme/`, `types/`, `__tests__/`, `android/`, `assets/`, `referencia-expo/`, arquivos de npm, Expo, Jest, ESLint e TypeScript. Listar o que será apagado antes.
-- [ ] Atualizar `README.md` e `.gitignore`.
+- [x] Expo removido do repositório e projeto Kotlin movido para a raiz.
+- [x] Atualizar `README.md` e `.gitignore`.
 - [ ] Subir `versionCode` e `versionName`, gerar o release e publicar pelo `publish.sh` do Sideload.
 
 **Pronto quando:** o app Kotlin está no Sideload e o repositório não tem mais Expo.
@@ -391,13 +391,13 @@ Os dois medidos na mesma noite, recém-instalados (sem perfil de compilação), 
 
 - "Kotlin com perfil" é o Baseline Profile final já compilado pelo Android. A linha com latência na API foi medida com um perfil anterior.
 - O perfil não vale na hora da instalação: fora da Play Store, o Android só o compila na manutenção noturna, e cada atualização recomeça o ciclo. Até lá valem os números da coluna "Kotlin": só a rolagem fica 1 ms acima da meta.
-- Para regravar o perfil: gerar o release com `-PrecordingProfile`, usar o app por cerca de 1 minuto e rodar `chatfamily/tools/perfil.sh <serial>`.
+- Para regravar o perfil: gerar o release com `-PrecordingProfile`, usar o app por cerca de 1 minuto e rodar `tools/perfil.sh <serial>`.
 - APK revisado: 2.305.994 bytes, dos quais cerca de 2 MB são código. Saíram os arquivos `.proto` e `.properties` do Firebase, e o push foi testado de novo no release depois disso.
 - Defeito do Expo visto na medição: com senha de criptografia, ele pede a senha a cada abertura. O Kotlin não pede.
 
 ### Entrega (27/12/2026)
 
-- API nova publicada em `https://family.isarchie.com.br` (commit `6ae2862`).
+- API nova publicada (commit `6ae2862`).
 - App 2.0.1 (3) enviado ao Sideload, aguardando aprovação e teste no celular. O Expo só sai depois disso.
 - Cópia dos dois projetos no oracle, em `~/projects/chat-family`, registrada no Orca. Lá a chave vem de `~/keystores`, e todo release gerado em `~/projects` é publicado sozinho no Sideload.
 
